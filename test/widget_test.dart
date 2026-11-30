@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet_unsaac/app.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
 import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
+import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 
 class _MemoryThemePreferences implements ThemePreferences {
   @override
@@ -12,11 +15,57 @@ class _MemoryThemePreferences implements ThemePreferences {
   Future<void> saveMode(ThemeMode mode) async {}
 }
 
-WalletApp _createApp() => WalletApp(
+WalletApp _createApp({WalletRepository? walletRepository}) => WalletApp(
   firebaseStatus: const FirebaseStatus.notConfigured(),
   themePreferences: _MemoryThemePreferences(),
   initialThemeMode: ThemeMode.system,
+  walletRepository: walletRepository,
 );
+
+class _FailingAddWalletRepository implements WalletRepository {
+  _FailingAddWalletRepository({this.failLoad = false});
+
+  final bool failLoad;
+
+  final summary = WalletSummary(
+    movements: [
+      Movement(
+        id: 'existing-income',
+        title: 'Beca conservada',
+        category: 'Estudios',
+        amount: 500,
+        type: MovementType.income,
+        date: DateTime(2026, 11, 1),
+      ),
+    ],
+  );
+
+  int loadCalls = 0;
+
+  @override
+  Future<WalletSummary> loadSummary() async {
+    loadCalls++;
+    if (failLoad) {
+      throw Exception('network unavailable');
+    }
+    return summary;
+  }
+
+  @override
+  Future<WalletSummary> addMovement(Movement movement) async {
+    throw Exception('write failed');
+  }
+
+  @override
+  Future<WalletSummary> removeMovement(String movementId) async => summary;
+
+  @override
+  Future<WalletSummary> clearMovements() async =>
+      const WalletSummary(movements: []);
+
+  @override
+  Future<WalletSummary> updateMovement(Movement movement) async => summary;
+}
 
 void main() {
   testWidgets('la pantalla principal muestra el saldo de demostración', (
@@ -124,5 +173,65 @@ void main() {
 
     expect(find.byKey(const Key('movement-saving-progress')), findsNothing);
     expect(find.text('S/ 1,374.60'), findsOneWidget);
+  });
+
+  testWidgets(
+    'muestra fallo de alta y permite reintentar sin perder la lista',
+    (tester) async {
+      final repository = _FailingAddWalletRepository();
+      await tester.pumpWidget(_createApp(walletRepository: repository));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Ingreso'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-movement-title')),
+        'Ingreso fallido',
+      );
+      await tester.enterText(
+        find.byKey(const Key('new-movement-category')),
+        'Trabajo',
+      );
+      await tester.enterText(
+        find.byKey(const Key('new-movement-amount')),
+        '100',
+      );
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No se pudo guardar el movimiento.'), findsOneWidget);
+      expect(find.text('Beca conservada'), findsOneWidget);
+      expect(find.text('S/ 500.00'), findsNWidgets(2));
+      expect(find.text('Reintentar'), findsOneWidget);
+      expect(repository.loadCalls, 1);
+
+      await tester.tap(find.text('Reintentar'));
+      await tester.pumpAndSettle();
+
+      expect(repository.loadCalls, 2);
+      expect(find.text('Beca conservada'), findsOneWidget);
+      expect(
+        find.text('No se pudo cargar el resumen de la billetera.'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets('conserva la vista de error cuando falla la carga inicial', (
+    tester,
+  ) async {
+    final repository = _FailingAddWalletRepository(failLoad: true);
+    await tester.pumpWidget(_createApp(walletRepository: repository));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('No se pudo cargar el resumen de la billetera.'),
+      findsNWidgets(2),
+    );
+    expect(
+      find.text('Revisa la conexión y vuelve a intentarlo.'),
+      findsOneWidget,
+    );
+    expect(find.byType(ListView), findsNothing);
   });
 }

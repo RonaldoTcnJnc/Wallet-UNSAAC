@@ -36,10 +36,11 @@ final class MovementsReady extends MovementsState {
 }
 
 final class MovementsFailure extends MovementsState {
-  const MovementsFailure(this.message);
+  const MovementsFailure(this.message, {this.summary});
 
   final String message;
+  final WalletSummary? summary;
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, summary];
 }

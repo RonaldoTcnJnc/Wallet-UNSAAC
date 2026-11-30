@@ -14,11 +14,12 @@ ni persistencia en Firestore.
 - Resumen con ingresos, egresos, saldo y siete movimientos de demostración.
 - Alta, edición, eliminación y limpieza del historial mediante `MovementsBloc`.
 - Indicador inline `Guardando…` al registrar un movimiento, sin ocultar el resumen.
+- SnackBar de error con acción de reintento; los fallos de mutación conservan la lista.
 - Edición de título y monto conservando la identidad del movimiento y recalculando
    el saldo en el dominio.
 - Tema claro, oscuro o del sistema, con la preferencia guardada entre sesiones.
 - Firebase Core inicializado en Android y Web.
-- Retos 3 y 4 de la Sesión 2 todavía pendientes.
+- Reto 4 de la Sesión 2 todavía pendiente.
 
 ## Estado verificado
 
@@ -26,7 +27,7 @@ ni persistencia en Firestore.
 |---|---|
 | Flutter / Dart | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 44 pruebas aprobadas |
+| `flutter test` | 47 pruebas aprobadas |
 | `flutter build web` | Compilación correcta |
 | Android | Ejecutada en emulador; Firebase muestra «conectado» |
 | Firebase | Proyecto `wallet-unsaac-bb1b5`; apps Android y Web registradas |

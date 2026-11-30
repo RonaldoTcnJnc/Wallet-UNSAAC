@@ -184,7 +184,13 @@ void main() {
       MovementUpdated(initialMovements.first.copyWith(title: 'Actualizado')),
     ),
     expect: () => [
-      const MovementsFailure('No se pudo actualizar el movimiento.'),
+      isA<MovementsFailure>()
+          .having(
+            (state) => state.message,
+            'message',
+            'No se pudo actualizar el movimiento.',
+          )
+          .having((state) => state.summary, 'summary', isNotNull),
     ],
   );
 
@@ -199,7 +205,53 @@ void main() {
         'isSaving',
         isTrue,
       ),
-      const MovementsFailure('No se pudo guardar el movimiento.'),
+      isA<MovementsFailure>()
+          .having(
+            (state) => state.message,
+            'message',
+            'No se pudo guardar el movimiento.',
+          )
+          .having((state) => state.summary, 'summary', isNotNull),
+    ],
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'permite mostrar de nuevo el mismo fallo en un segundo intento',
+    build: () => MovementsBloc(_FailingWalletRepository()),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) async {
+      bloc.add(MovementAdded(initialMovements.first));
+      await bloc.stream.firstWhere((state) => state is MovementsFailure);
+      bloc.add(MovementAdded(initialMovements.first));
+      await bloc.stream.firstWhere(
+        (state) => state is MovementsReady && state.isSaving,
+      );
+    },
+    expect: () => [
+      isA<MovementsReady>().having(
+        (state) => state.isSaving,
+        'isSaving',
+        isTrue,
+      ),
+      isA<MovementsFailure>()
+          .having(
+            (state) => state.message,
+            'message',
+            'No se pudo guardar el movimiento.',
+          )
+          .having((state) => state.summary, 'summary', isNotNull),
+      isA<MovementsReady>().having(
+        (state) => state.isSaving,
+        'isSaving',
+        isTrue,
+      ),
+      isA<MovementsFailure>()
+          .having(
+            (state) => state.message,
+            'message',
+            'No se pudo guardar el movimiento.',
+          )
+          .having((state) => state.summary, 'summary', isNotNull),
     ],
   );
 
@@ -209,7 +261,13 @@ void main() {
     seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
     act: (bloc) => bloc.add(const MovementRemoved('expense-1')),
     expect: () => [
-      const MovementsFailure('No se pudo eliminar el movimiento.'),
+      isA<MovementsFailure>()
+          .having(
+            (state) => state.message,
+            'message',
+            'No se pudo eliminar el movimiento.',
+          )
+          .having((state) => state.summary, 'summary', isNotNull),
     ],
   );
 

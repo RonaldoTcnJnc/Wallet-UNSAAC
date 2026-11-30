@@ -104,191 +104,218 @@ class _WalletHomePageState extends State<WalletHomePage> {
       ThemeMode.system => Icons.brightness_auto_outlined,
     };
 
-    return BlocBuilder<MovementsBloc, MovementsState>(
-      builder: (context, state) {
-        if (state is MovementsLoading || state is MovementsInitial) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
-
+    return BlocListener<MovementsBloc, MovementsState>(
+      listenWhen: (previous, current) =>
+          current is MovementsFailure && previous != current,
+      listener: (context, state) {
         if (state is MovementsFailure) {
-          return _ErrorView(message: state.message, onRetry: _reload);
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                action: SnackBarAction(
+                  label: 'Reintentar',
+                  onPressed: () => context.read<MovementsBloc>().add(
+                    const MovementsStarted(),
+                  ),
+                ),
+              ),
+            );
         }
+      },
+      child: BlocBuilder<MovementsBloc, MovementsState>(
+        builder: (context, state) {
+          if (state is MovementsLoading || state is MovementsInitial) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
 
-        final summary = (state as MovementsReady).summary;
+          if (state is MovementsFailure && state.summary == null) {
+            return _ErrorView(message: state.message, onRetry: _reload);
+          }
 
-        return Scaffold(
-          appBar: AppBar(
-            titleSpacing: 20,
-            title: Row(
-              children: [
-                Icon(
-                  Icons.account_balance_wallet_rounded,
-                  color: theme.colorScheme.primary,
+          final summary = state is MovementsReady
+              ? state.summary
+              : (state as MovementsFailure).summary!;
+          final isSaving = state is MovementsReady && state.isSaving;
+
+          return Scaffold(
+            appBar: AppBar(
+              titleSpacing: 20,
+              title: Row(
+                children: [
+                  Icon(
+                    Icons.account_balance_wallet_rounded,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Wallet UNSAAC',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 20),
+                  ),
+                ],
+              ),
+              actions: [
+                PopupMenuButton<String>(
+                  tooltip: 'Más opciones',
+                  onSelected: (value) {
+                    if (value == 'clear') _clearMovements();
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(
+                      value: 'clear',
+                      child: Text('Vaciar historial'),
+                    ),
+                  ],
+                ),
+                IconButton(
+                  tooltip: themeTooltip,
+                  icon: Icon(themeIcon),
+                  onPressed: () => context.read<ThemeCubit>().toggle(),
                 ),
                 const SizedBox(width: 8),
-                const Text(
-                  'Wallet UNSAAC',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 20),
-                ),
               ],
             ),
-            actions: [
-              PopupMenuButton<String>(
-                tooltip: 'Más opciones',
-                onSelected: (value) {
-                  if (value == 'clear') _clearMovements();
-                },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(
-                    value: 'clear',
-                    child: Text('Vaciar historial'),
-                  ),
-                ],
-              ),
-              IconButton(
-                tooltip: themeTooltip,
-                icon: Icon(themeIcon),
-                onPressed: () => context.read<ThemeCubit>().toggle(),
-              ),
-              const SizedBox(width: 8),
-            ],
-          ),
-          body: RefreshIndicator(
-            onRefresh: _reload,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-              children: [
-                Text(
-                  'Hola, estudiante UNSAAC',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Este es el resumen de tus finanzas en noviembre de 2026.',
-                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-                ),
-                if (state.isSaving) ...[
-                  const SizedBox(height: 12),
-                  const LinearProgressIndicator(
-                    key: Key('movement-saving-progress'),
-                  ),
-                  const SizedBox(height: 6),
+            body: RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                children: [
                   Text(
-                    'Guardando…',
+                    'Hola, estudiante UNSAAC',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Este es el resumen de tus finanzas en noviembre de 2026.',
                     style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                   ),
-                ],
-                const SizedBox(height: 16),
-                BlocSelector<ThemeCubit, ThemeState, Color>(
-                  selector: (state) => state.seedColor,
-                  builder: (context, selectedSeed) {
-                    return Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        for (final color in _seedPalette)
-                          GestureDetector(
-                            onTap: () =>
-                                context.read<ThemeCubit>().setSeedColor(color),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              width: 28,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: color,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: selectedSeed == color
-                                      ? theme.colorScheme.onSurface
-                                      : Colors.transparent,
-                                  width: 2,
-                                ),
-                              ),
-                              child: selectedSeed == color
-                                  ? Icon(
-                                      Icons.check_rounded,
-                                      size: 16,
-                                      color: Colors.white,
-                                    )
-                                  : null,
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 20),
-                BalanceCard(
-                  summary: summary,
-                  hideBalance: hideBalance,
-                  onToggle: () => context.read<PrivacyCubit>().toggle(),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.tonalIcon(
-                        onPressed: () => _addMovement(MovementType.income),
-                        icon: const Icon(Icons.add_rounded),
-                        label: const Text('Ingreso'),
-                      ),
+                  if (isSaving) ...[
+                    const SizedBox(height: 12),
+                    const LinearProgressIndicator(
+                      key: Key('movement-saving-progress'),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _addMovement(MovementType.expense),
-                        icon: const Icon(Icons.remove_rounded),
-                        label: const Text('Egreso'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 28),
-                Row(
-                  children: [
+                    const SizedBox(height: 6),
                     Text(
-                      'Últimos movimientos',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                      'Guardando…',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 4),
-                if (summary.isEmpty)
-                  const _EmptyMovements()
-                else
-                  for (final movement in summary.movements) ...[
-                    MovementTile(
-                      movement: movement,
-                      hideAmount: hideBalance,
-                      onEdit: () => _editMovement(movement),
-                      onDelete: () => context.read<MovementsBloc>().add(
-                        MovementRemoved(movement.id),
+                  const SizedBox(height: 16),
+                  BlocSelector<ThemeCubit, ThemeState, Color>(
+                    selector: (state) => state.seedColor,
+                    builder: (context, selectedSeed) {
+                      return Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (final color in _seedPalette)
+                            GestureDetector(
+                              onTap: () => context
+                                  .read<ThemeCubit>()
+                                  .setSeedColor(color),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                width: 28,
+                                height: 28,
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: selectedSeed == color
+                                        ? theme.colorScheme.onSurface
+                                        : Colors.transparent,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: selectedSeed == color
+                                    ? Icon(
+                                        Icons.check_rounded,
+                                        size: 16,
+                                        color: Colors.white,
+                                      )
+                                    : null,
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  BalanceCard(
+                    summary: summary,
+                    hideBalance: hideBalance,
+                    onToggle: () => context.read<PrivacyCubit>().toggle(),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => _addMovement(MovementType.income),
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('Ingreso'),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                const SizedBox(height: 12),
-                FirebaseStatusCard(status: widget.firebaseStatus),
-                const SizedBox(height: 16),
-                Center(
-                  child: Text(
-                    'Datos de demostración · Wallet UNSAAC 1.0.0',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _addMovement(MovementType.expense),
+                          icon: const Icon(Icons.remove_rounded),
+                          label: const Text('Egreso'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 28),
+                  Row(
+                    children: [
+                      Text(
+                        'Últimos movimientos',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  if (summary.isEmpty)
+                    const _EmptyMovements()
+                  else
+                    for (final movement in summary.movements) ...[
+                      MovementTile(
+                        movement: movement,
+                        hideAmount: hideBalance,
+                        onEdit: () => _editMovement(movement),
+                        onDelete: () => context.read<MovementsBloc>().add(
+                          MovementRemoved(movement.id),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  const SizedBox(height: 12),
+                  FirebaseStatusCard(status: widget.firebaseStatus),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: Text(
+                      'Datos de demostración · Wallet UNSAAC 1.0.0',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

@@ -40,6 +40,9 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
     final currentState = state;
     if (currentState is MovementsReady) {
       emit(currentState.copyWith(isSaving: true));
+    } else if (currentState is MovementsFailure &&
+        currentState.summary != null) {
+      emit(MovementsReady(currentState.summary!, isSaving: true));
     }
 
     await _execute(
@@ -66,6 +69,16 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
     Future<WalletSummary> Function() operation,
     String errorMessage,
   ) async {
+    final currentState = state;
+    final previousSummary = switch (currentState) {
+      MovementsReady(:final summary) => summary,
+      MovementsFailure(:final summary) => summary,
+      _ => null,
+    };
+    if (currentState is MovementsFailure && previousSummary != null) {
+      emit(MovementsReady(previousSummary));
+    }
+
     try {
       final summary = await operation();
       if (!emit.isDone) {
@@ -73,7 +86,7 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
       }
     } on Exception {
       if (!emit.isDone) {
-        emit(MovementsFailure(errorMessage));
+        emit(MovementsFailure(errorMessage, summary: previousSummary));
       }
     }
   }

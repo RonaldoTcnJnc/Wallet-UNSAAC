@@ -28,18 +28,20 @@ class WalletApp extends StatelessWidget {
     required this.firebaseStatus,
     required this.themePreferences,
     required this.initialThemeMode,
+    this.walletRepository,
   });
 
   final FirebaseStatus firebaseStatus;
   final ThemePreferences themePreferences;
   final ThemeMode initialThemeMode;
+  final WalletRepository? walletRepository;
 
   @override
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<WalletRepository>(
-          create: (_) => InMemoryWalletRepository(),
+          create: (_) => walletRepository ?? InMemoryWalletRepository(),
         ),
       ],
       child: MultiBlocProvider(
