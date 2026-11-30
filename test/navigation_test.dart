@@ -205,4 +205,32 @@ void main() {
 
     expect(find.text('Ruta no encontrada'), findsOneWidget);
   });
+
+  testWidgets('deep link abre detalle con sesión y redirige sin sesión', (
+    tester,
+  ) async {
+    final authenticatedApp = await _pumpNavigationApp(
+      tester,
+      initialUser: const AuthUser(uid: 'uid-test', email: 'test@unsaac.edu.pe'),
+    );
+
+    authenticatedApp.router.go('wallet://movement/tx-001');
+    await tester.pumpAndSettle();
+
+    expect(
+      authenticatedApp.router.routeInformationProvider.value.uri.path,
+      '/movement/tx-001',
+    );
+    expect(find.text('Detalle del movimiento'), findsOneWidget);
+
+    authenticatedApp.authRepository.emit(null);
+    await tester.pumpAndSettle();
+    authenticatedApp.router.go('wallet://movement/tx-001');
+    await tester.pumpAndSettle();
+
+    expect(
+      authenticatedApp.router.routeInformationProvider.value.uri.path,
+      '/login',
+    );
+  });
 }

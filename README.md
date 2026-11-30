@@ -69,6 +69,18 @@ públicas y privadas.
 - `push` conserva una ruta temporal como detalle.
 - `pop` vuelve a la ubicación anterior.
 
+### Reto 1: enlace profundo
+
+Android admite el enlace académico `wallet://movement/tx-001`. El intent filter
+conecta el esquema `wallet` y el host `movement`, mientras el redirect convierte
+el destino a `/movement/tx-001`.
+
+- Con sesión: abre `MovementDetailPage` con el identificador `tx-001`.
+- Sin sesión: redirige a `/login` antes de mostrar datos privados.
+- Movimiento inexistente: muestra un estado vacío dentro del detalle.
+- Web prueba el mismo destino por `/movement/tx-001`; el esquema Android no
+  reemplaza rutas HTTPS o dominios reales si se publica fuera de Android.
+
 ## Requisitos
 
 - Flutter 3.47.8 o superior (canal estable) y Dart 3.13.7 o superior.

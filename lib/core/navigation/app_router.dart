@@ -87,6 +87,19 @@ class AppRouter {
     final authState = _authBloc.state;
     final location = state.uri.path;
 
+    if (state.uri.scheme == 'wallet' && state.uri.host == 'movement') {
+      final id = state.uri.pathSegments.isEmpty
+          ? ''
+          : state.uri.pathSegments.last;
+      if (id.isNotEmpty) {
+        if (authState is AuthAuthenticated) return '/movement/$id';
+        if (authState is AuthUnauthenticated) return AppRoutes.login.path;
+        if (authState is AuthInitial || authState is AuthLoading) {
+          return AppRoutes.splash.path;
+        }
+      }
+    }
+
     if (authState is AuthInitial || authState is AuthLoading) {
       if (location == AppRoutes.splash.path) return null;
       return AppRoutes.splash.path;
