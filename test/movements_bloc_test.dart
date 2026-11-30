@@ -70,6 +70,7 @@ void main() {
       ),
     ),
     expect: () => <MovementsState>[],
+    verify: (bloc) => expect(bloc.state, const MovementsInitial()),
   );
 
   blocTest<MovementsBloc, MovementsState>(

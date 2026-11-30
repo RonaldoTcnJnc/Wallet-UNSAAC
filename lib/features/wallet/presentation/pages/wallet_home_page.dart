@@ -126,9 +126,20 @@ class _WalletHomePageState extends State<WalletHomePage> {
             );
         }
       },
-      child: BlocSelector<MovementsBloc, MovementsState, _WalletPageSelection>(
-        selector: _WalletPageSelection.fromState,
-        builder: (context, pageState) {
+      child: BlocBuilder<MovementsBloc, MovementsState>(
+        buildWhen: (previous, current) =>
+            _WalletPageSelection.fromState(previous) !=
+            _WalletPageSelection.fromState(current),
+        builder: (context, state) {
+          final pageState = switch (state) {
+            MovementsInitial() => const _WalletPageSelection(isLoading: true),
+            MovementsLoading() => const _WalletPageSelection(isLoading: true),
+            MovementsReady(:final summary, :final isSaving) =>
+              _WalletPageSelection(summary: summary, isSaving: isSaving),
+            MovementsFailure(:final summary, :final message) =>
+              _WalletPageSelection(summary: summary, errorMessage: message),
+          };
+
           if (pageState.isLoading) {
             return const Scaffold(
               body: Center(child: CircularProgressIndicator()),

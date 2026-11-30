@@ -1,4 +1,4 @@
-# Wallet UNSAAC
+# Wallet UNSAAC — Sesion 2 (D1)
 
 Aplicativo académico de finanzas personales del curso **Desarrollo de Software II**
 de la Escuela Profesional de Ingeniería Informática y de Sistemas de la UNSAAC.
@@ -87,42 +87,20 @@ abre en modo local.
 
 ```text
 lib/
-├── main.dart                      # ensureInitialized → Firebase → runApp
-├── app.dart                       # providers, MaterialApp y tema
-├── firebase_options.dart          # opciones Android/Web generadas por FlutterFire
-├── core/
-│   ├── config/
-│   │   ├── firebase_bootstrap.dart
-│   │   └── firebase_status.dart
-│   ├── theme/
-│   │   ├── app_theme.dart         # ColorScheme.fromSeed (claro/oscuro)
-│   │   ├── theme_cubit.dart       # lógica del tema
-│   │   ├── theme_preferences.dart # persistencia con SharedPreferences
-│   │   └── theme_state.dart       # estado inmutable con Equatable
-│   └── utils/
-│       └── money.dart             # formato de soles y fechas
-└── features/
-    └── wallet/
-        ├── domain/
-        │   ├── entities/
-        │   │   ├── movement.dart
-        │   │   └── wallet_summary.dart
-        │   └── repositories/
-        │       └── wallet_repository.dart
-        ├── data/
-        │   └── repositories/
-        │       └── in_memory_wallet_repository.dart
-         └── presentation/
-            ├── bloc/
-            │   ├── movements_bloc.dart
-            │   ├── movements_event.dart
-            │   └── movements_state.dart
-            ├── pages/
-            │   └── wallet_home_page.dart
-            └── widgets/
-               ├── balance_card.dart
-               ├── firebase_status_card.dart
-               └── movement_tile.dart
+lib/main.dart: initialization Firebase y runApp
+lib/app.dart: providers y MaterialApp
+lib/firebase_options.dart: configuración cliente Android/Web
+lib/core/config/: inicio y estado de Firebase
+lib/core/theme/: tema, persistencia y ThemeCubit
+lib/core/privacy/: estado de privacidad
+lib/core/utils/: formato monetario y fechas
+lib/features/wallet/domain/entities/: Movement y WalletSummary
+lib/features/wallet/domain/repositories/: contrato WalletRepository
+lib/features/wallet/data/repositories/: InMemoryWalletRepository
+lib/features/wallet/presentation/bloc/: eventos, estados y MovementsBloc
+lib/features/wallet/presentation/pages/: WalletHomePage
+lib/features/wallet/presentation/widgets/: tarjetas y MovementTile
+test/: pruebas unitarias, BLoC y widgets
 ```
 
 Las pruebas están en `test/`. La regla de dependencia es unidireccional:
@@ -139,29 +117,38 @@ El diagrama editable está en [`docs/arquitectura.md`](docs/arquitectura.md).
 
 ## Flujo BLoC de la sesión
 
+El flujo de movimientos separa intención, operación de datos y estado visible:
+
 ```text
-La app inicia
-        │
-        ▼
-ThemePreferences.loadMode()             (lee SharedPreferences antes de runApp)
-        │
-        ▼
-ThemeCubit(ThemeState(mode: ...))        (estado inicial recuperado)
-        │
-        ▼
-Usuario pulsa el icono → toggle()        (claro → oscuro → sistema)
-        │
-        ▼
-ThemeCubit emite y guarda el nuevo modo  (Equatable + SharedPreferences)
-   │
+Formulario / filtros / acciones de fila
+   │ envían eventos
    ▼
-BlocBuilder → MaterialApp(themeMode: state.mode)
+MovementsBloc
+  ├─ MovementsStarted ───────────────► Loading ─► Ready o Failure
+  ├─ MovementAdded ─────────────────► Ready(isSaving=true) ─► Ready(false)
+  ├─ MovementUpdated / Removed ──────► operación y resumen actualizado
+  ├─ MovementsCleared ──────────────► historial vacío
+  └─ MovementsFilterChanged ─────────► cambia solo el filtro de presentación
+   │ llama al contrato
+   ▼
+WalletRepository ─► InMemoryWalletRepository ─► WalletSummary
+                     │
+                     ▼
+                  MovementsReady / MovementsFailure
 ```
 
-`ThemeCubit` sigue siendo un **Cubit** porque su flujo es simple. Los movimientos
-usan `MovementsBloc`: la pantalla envía eventos y representa estados; el Bloc
-depende del contrato `WalletRepository`, que devuelve el resumen actualizado
-después de cada operación. La edición usa `Movement.copyWith` y mantiene el ID.
+### Eventos y estados
+
+| Tipo | Elementos | Responsabilidad |
+|---|---|---|
+| Eventos | `MovementsStarted`, `MovementAdded`, `MovementUpdated`, `MovementRemoved`, `MovementsCleared`, `MovementsFilterChanged` | Expresan una intención completa y llevan solo los datos requeridos. Todos son subtipos de la jerarquía sellada `MovementsEvent` y comparan por valor. |
+| Estados | `MovementsInitial`, `MovementsLoading`, `MovementsReady`, `MovementsFailure` | Representan situaciones excluyentes. La jerarquía `MovementsState` es sellada y sus valores usan `Equatable`. |
+| `MovementsReady` | `summary`, `isSaving`, `filter` | Mantiene los datos del dominio y los indicadores de presentación. `visibleMovements` deriva la lista filtrada sin alterar el resumen ni el saldo. |
+| `MovementsFailure` | `message`, `summary`, `filter` | En un fallo de carga inicial no tiene resumen; en un fallo de mutación puede conservar el último resumen para mantener la lista visible. |
+
+`WalletApp` registra `WalletRepository` con `RepositoryProvider` e inyecta el contrato en `MovementsBloc`. La pantalla envía eventos, nunca invoca el repositorio. La carga inicial es la única que reemplaza el contenido con `Loading`; una alta muestra `isSaving` dentro de la lista. Un `BlocListener` informa fallos con SnackBar y reintento.
+
+La página usa `BlocBuilder` con un `switch` exhaustivo para los estados de carga, error y contenido. Su `buildWhen` compara una proyección que no contiene `filter`, así que cambiar el filtro no reconstruye la tarjeta de saldo. `BlocSelector` reconstruye el selector y solo la lista. `ThemeCubit` se conserva como Cubit porque el cambio de tema es un flujo simple independiente.
 
 ## Decisiones de diseño
 
@@ -192,10 +179,11 @@ después de cada operación. La edición usa `Movement.copyWith` y mantiene el I
 | `test/theme_preferences_test.dart` | Guardar/recuperar, persistencia desde Cubit y fallback ante valores inválidos. |
 | `test/wallet_summary_test.dart` | Cálculo de ingresos, egresos y saldo en el dominio. |
 | `test/money_format_test.dart` | Formato `S/ 1,274.60` y fechas `dd/mm/aaaa`. |
-| `test/in_memory_wallet_repository_test.dart` | Totales de los datos de demostración. |
+| `test/in_memory_wallet_repository_test.dart` | Totales, snapshots inmutables y reemplazo de movimientos. |
 | `test/movement_entity_test.dart` | `copyWith` conserva la identidad del movimiento. |
-| `test/movements_bloc_test.dart` | Carga, alta, baja, edición, limpieza y fallo del flujo BLoC. |
-| `test/widget_test.dart` | Saldo visible y ciclo de tres modos en la interfaz. |
+| `test/movements_bloc_test.dart` | 18 casos: inicialización, operaciones, fallos, supresión y filtros. |
+| `test/widget_test.dart` | Edición, guardado visible, SnackBar/reintento y filtros en UI. |
+| `test/privacy_cubit_test.dart` | Visibilidad del saldo e importes en movimientos. |
 
 ## Errores frecuentes
 
