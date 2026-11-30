@@ -8,7 +8,8 @@ import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
-import 'package:wallet_unsaac/features/wallet/presentation/cubit/balance_cubit.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_bloc.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_event.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/pages/wallet_home_page.dart';
 
 /// Raíz de la aplicación.
@@ -41,29 +42,33 @@ class WalletApp extends StatelessWidget {
           create: (_) => InMemoryWalletRepository(),
         ),
       ],
-      child: BlocProvider(
-        create: (_) => PrivacyCubit(),
-        child: BlocProvider(
-          create: (_) => ThemeCubit(
-            themePreferences: themePreferences,
-            initialMode: initialThemeMode,
-          ),
-          child: BlocProvider(
-            create: (context) =>
-                BalanceCubit(context.read<WalletRepository>())..load(),
-            child: BlocBuilder<ThemeCubit, ThemeState>(
-              builder: (context, themeState) {
-                return MaterialApp(
-                  title: 'Wallet UNSAAC',
-                  debugShowCheckedModeBanner: false,
-                  theme: AppTheme.light(seedColor: themeState.seedColor),
-                  darkTheme: AppTheme.dark(seedColor: themeState.seedColor),
-                  themeMode: themeState.mode,
-                  home: WalletHomePage(firebaseStatus: firebaseStatus),
-                );
-              },
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => PrivacyCubit()),
+          BlocProvider(
+            create: (_) => ThemeCubit(
+              themePreferences: themePreferences,
+              initialMode: initialThemeMode,
             ),
           ),
+          BlocProvider(
+            lazy: false,
+            create: (context) =>
+                MovementsBloc(context.read<WalletRepository>())
+                  ..add(const MovementsStarted()),
+          ),
+        ],
+        child: BlocBuilder<ThemeCubit, ThemeState>(
+          builder: (context, themeState) {
+            return MaterialApp(
+              title: 'Wallet UNSAAC',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.light(seedColor: themeState.seedColor),
+              darkTheme: AppTheme.dark(seedColor: themeState.seedColor),
+              themeMode: themeState.mode,
+              home: WalletHomePage(firebaseStatus: firebaseStatus),
+            );
+          },
         ),
       ),
     );

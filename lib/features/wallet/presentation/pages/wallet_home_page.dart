@@ -4,8 +4,10 @@ import 'package:wallet_unsaac/core/config/firebase_status.dart';
 import 'package:wallet_unsaac/core/privacy/privacy_cubit.dart';
 import 'package:wallet_unsaac/core/theme/theme_cubit.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
-import 'package:wallet_unsaac/features/wallet/presentation/cubit/balance_cubit.dart';
-import 'package:wallet_unsaac/features/wallet/presentation/cubit/balance_state.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_bloc.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_event.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_state.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/balance_card.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/firebase_status_card.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_tile.dart';
@@ -25,25 +27,55 @@ class WalletHomePage extends StatefulWidget {
 }
 
 class _WalletHomePageState extends State<WalletHomePage> {
-  @override
-  void initState() {
-    super.initState();
-    context.read<BalanceCubit>().load();
-  }
-
   Future<void> _reload() async {
-    await context.read<BalanceCubit>().retry();
+    final bloc = context.read<MovementsBloc>();
+    bloc.add(const MovementsStarted());
+    await bloc.stream.firstWhere(
+      (state) => state is MovementsReady || state is MovementsFailure,
+    );
   }
 
-  void _showComingSoon(String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('$feature se habilita en la Sesión 2.'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+  Future<void> _editMovement(Movement movement) async {
+    final updatedMovement = await showDialog<Movement>(
+      context: context,
+      builder: (_) => _EditMovementDialog(movement: movement),
+    );
+    if (updatedMovement != null && mounted) {
+      context.read<MovementsBloc>().add(MovementUpdated(updatedMovement));
+    }
+  }
+
+  Future<void> _addMovement(MovementType type) async {
+    final movement = await showDialog<Movement>(
+      context: context,
+      builder: (_) => _AddMovementDialog(type: type),
+    );
+    if (movement != null && mounted) {
+      context.read<MovementsBloc>().add(MovementAdded(movement));
+    }
+  }
+
+  Future<void> _clearMovements() async {
+    final shouldClear = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Vaciar historial'),
+        content: const Text('Se eliminarán todos los movimientos.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Vaciar'),
+          ),
+        ],
+      ),
+    );
+    if (shouldClear == true && mounted) {
+      context.read<MovementsBloc>().add(const MovementsCleared());
+    }
   }
 
   static const List<Color> _seedPalette = [
@@ -72,19 +104,19 @@ class _WalletHomePageState extends State<WalletHomePage> {
       ThemeMode.system => Icons.brightness_auto_outlined,
     };
 
-    return BlocBuilder<BalanceCubit, BalanceState>(
+    return BlocBuilder<MovementsBloc, MovementsState>(
       builder: (context, state) {
-        if (state is BalanceLoading || state is BalanceInitial) {
+        if (state is MovementsLoading || state is MovementsInitial) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
 
-        if (state is BalanceFailure) {
+        if (state is MovementsFailure) {
           return _ErrorView(message: state.message, onRetry: _reload);
         }
 
-        final summary = (state as BalanceSuccess).summary;
+        final summary = (state as MovementsReady).summary;
 
         return Scaffold(
           appBar: AppBar(
@@ -103,6 +135,18 @@ class _WalletHomePageState extends State<WalletHomePage> {
               ],
             ),
             actions: [
+              PopupMenuButton<String>(
+                tooltip: 'Más opciones',
+                onSelected: (value) {
+                  if (value == 'clear') _clearMovements();
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: 'clear',
+                    child: Text('Vaciar historial'),
+                  ),
+                ],
+              ),
               IconButton(
                 tooltip: themeTooltip,
                 icon: Icon(themeIcon),
@@ -177,7 +221,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
                   children: [
                     Expanded(
                       child: FilledButton.tonalIcon(
-                        onPressed: () => _showComingSoon('Registrar ingreso'),
+                        onPressed: () => _addMovement(MovementType.income),
                         icon: const Icon(Icons.add_rounded),
                         label: const Text('Ingreso'),
                       ),
@@ -185,7 +229,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => _showComingSoon('Registrar egreso'),
+                        onPressed: () => _addMovement(MovementType.expense),
                         icon: const Icon(Icons.remove_rounded),
                         label: const Text('Egreso'),
                       ),
@@ -195,17 +239,11 @@ class _WalletHomePageState extends State<WalletHomePage> {
                 const SizedBox(height: 28),
                 Row(
                   children: [
-                    Expanded(
-                      child: Text(
-                        'Últimos movimientos',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                    Text(
+                      'Últimos movimientos',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
-                    ),
-                    TextButton(
-                      onPressed: () => _showComingSoon('El historial completo'),
-                      child: const Text('Ver todos'),
                     ),
                   ],
                 ),
@@ -214,7 +252,14 @@ class _WalletHomePageState extends State<WalletHomePage> {
                   const _EmptyMovements()
                 else
                   for (final movement in summary.movements) ...[
-                    MovementTile(movement: movement, hideAmount: hideBalance),
+                    MovementTile(
+                      movement: movement,
+                      hideAmount: hideBalance,
+                      onEdit: () => _editMovement(movement),
+                      onDelete: () => context.read<MovementsBloc>().add(
+                        MovementRemoved(movement.id),
+                      ),
+                    ),
                     const SizedBox(height: 10),
                   ],
                 const SizedBox(height: 12),
@@ -235,6 +280,181 @@ class _WalletHomePageState extends State<WalletHomePage> {
       },
     );
   }
+}
+
+class _EditMovementDialog extends StatefulWidget {
+  const _EditMovementDialog({required this.movement});
+
+  final Movement movement;
+
+  @override
+  State<_EditMovementDialog> createState() => _EditMovementDialogState();
+}
+
+class _EditMovementDialogState extends State<_EditMovementDialog> {
+  late final TextEditingController _titleController;
+  late final TextEditingController _amountController;
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.movement.title);
+    _amountController = TextEditingController(
+      text: widget.movement.amount.toStringAsFixed(2),
+    );
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+    final amount = double.parse(_amountController.text.trim());
+    Navigator.of(context).pop(
+      widget.movement.copyWith(
+        title: _titleController.text.trim(),
+        amount: amount,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Editar movimiento'),
+    content: Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextFormField(
+            key: const Key('edit-movement-title'),
+            controller: _titleController,
+            decoration: const InputDecoration(labelText: 'Título'),
+            textInputAction: TextInputAction.next,
+            validator: (value) => value == null || value.trim().isEmpty
+                ? 'Escribe un título.'
+                : null,
+          ),
+          TextFormField(
+            key: const Key('edit-movement-amount'),
+            controller: _amountController,
+            decoration: const InputDecoration(labelText: 'Monto'),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            validator: (value) {
+              final amount = double.tryParse(value?.trim() ?? '');
+              if (amount == null || amount <= 0) {
+                return 'Escribe un monto mayor que cero.';
+              }
+              return null;
+            },
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(onPressed: _save, child: const Text('Guardar')),
+    ],
+  );
+}
+
+class _AddMovementDialog extends StatefulWidget {
+  const _AddMovementDialog({required this.type});
+
+  final MovementType type;
+
+  @override
+  State<_AddMovementDialog> createState() => _AddMovementDialogState();
+}
+
+class _AddMovementDialogState extends State<_AddMovementDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _titleController = TextEditingController();
+  final _categoryController = TextEditingController();
+  final _amountController = TextEditingController();
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _categoryController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.of(context).pop(
+      Movement(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        title: _titleController.text.trim(),
+        category: _categoryController.text.trim(),
+        amount: double.parse(_amountController.text.trim()),
+        type: widget.type,
+        date: DateTime.now(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(
+      widget.type == MovementType.income
+          ? 'Registrar ingreso'
+          : 'Registrar egreso',
+    ),
+    content: Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextFormField(
+            key: const Key('new-movement-title'),
+            controller: _titleController,
+            decoration: const InputDecoration(labelText: 'Título'),
+            validator: (value) => value == null || value.trim().isEmpty
+                ? 'Escribe un título.'
+                : null,
+          ),
+          TextFormField(
+            key: const Key('new-movement-category'),
+            controller: _categoryController,
+            decoration: const InputDecoration(labelText: 'Categoría'),
+            validator: (value) => value == null || value.trim().isEmpty
+                ? 'Escribe una categoría.'
+                : null,
+          ),
+          TextFormField(
+            key: const Key('new-movement-amount'),
+            controller: _amountController,
+            decoration: const InputDecoration(labelText: 'Monto'),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            validator: (value) {
+              final amount = double.tryParse(value?.trim() ?? '');
+              if (amount == null || amount <= 0) {
+                return 'Escribe un monto mayor que cero.';
+              }
+              return null;
+            },
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(onPressed: _save, child: const Text('Guardar')),
+    ],
+  );
 }
 
 class _ErrorView extends StatelessWidget {

@@ -4,19 +4,20 @@ Aplicativo académico de finanzas personales del curso **Desarrollo de Software 
 de la Escuela Profesional de Ingeniería Informática y de Sistemas de la UNSAAC.
 Autor: **RonaldoTcnJnc**.
 
-La aplicación usa arquitectura por capas, Material 3, estado con Cubit y Firebase
-Core configurado para Android y Web. El Reto 1 añade persistencia del tema. Los
-movimientos financieros siguen siendo datos de demostración en memoria; no se ha
-implementado autenticación ni persistencia en Firestore.
+La aplicación usa arquitectura por capas, Material 3, Cubit para el tema y un
+flujo BLoC para los movimientos. Firebase Core está configurado para Android y
+Web. Los movimientos se mantienen en memoria; no se ha implementado autenticación
+ni persistencia en Firestore.
 
 ## Funcionalidad actual
 
 - Resumen con ingresos, egresos, saldo y siete movimientos de demostración.
+- Alta, edición, eliminación y limpieza del historial mediante `MovementsBloc`.
+- Edición de título y monto conservando la identidad del movimiento y recalculando
+   el saldo en el dominio.
 - Tema claro, oscuro o del sistema, con la preferencia guardada entre sesiones.
-- Firebase Core inicializado en Android y Web. Linux puede ejecutar la app en modo
-   local; FlutterFire no ofrece soporte oficial directo para Firebase en Linux.
-- Retos 2, 3 y 4 todavía pendientes: saldo privado, estados del saldo con Cubit y
-   color semilla configurable.
+- Firebase Core inicializado en Android y Web.
+- Retos 2, 3 y 4 de la Sesión 2 todavía pendientes.
 
 ## Estado verificado
 
@@ -24,7 +25,7 @@ implementado autenticación ni persistencia en Firestore.
 |---|---|
 | Flutter / Dart | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 19 pruebas aprobadas |
+| `flutter test` | 42 pruebas aprobadas |
 | `flutter build web` | Compilación correcta |
 | Android | Ejecutada en emulador; Firebase muestra «conectado» |
 | Firebase | Proyecto `wallet-unsaac-bb1b5`; apps Android y Web registradas |
@@ -108,13 +109,17 @@ lib/
         ├── data/
         │   └── repositories/
         │       └── in_memory_wallet_repository.dart
-        └── presentation/
+         └── presentation/
+            ├── bloc/
+            │   ├── movements_bloc.dart
+            │   ├── movements_event.dart
+            │   └── movements_state.dart
             ├── pages/
             │   └── wallet_home_page.dart
             └── widgets/
-                ├── balance_card.dart
-                ├── firebase_status_card.dart
-                └── movement_tile.dart
+               ├── balance_card.dart
+               ├── firebase_status_card.dart
+               └── movement_tile.dart
 ```
 
 Las pruebas están en `test/`. La regla de dependencia es unidireccional:
@@ -150,9 +155,10 @@ ThemeCubit emite y guarda el nuevo modo  (Equatable + SharedPreferences)
 BlocBuilder → MaterialApp(themeMode: state.mode)
 ```
 
-`ThemeCubit` es un **Cubit** (no un Bloc con eventos): la intención se expresa
-con un método y el estado se emite directamente. El modo elegido se carga antes
-de `runApp` y se guarda al cambiarlo. El botón recorre claro → oscuro → sistema.
+`ThemeCubit` sigue siendo un **Cubit** porque su flujo es simple. Los movimientos
+usan `MovementsBloc`: la pantalla envía eventos y representa estados; el Bloc
+depende del contrato `WalletRepository`, que devuelve el resumen actualizado
+después de cada operación. La edición usa `Movement.copyWith` y mantiene el ID.
 
 ## Decisiones de diseño
 
@@ -184,6 +190,8 @@ de `runApp` y se guarda al cambiarlo. El botón recorre claro → oscuro → sis
 | `test/wallet_summary_test.dart` | Cálculo de ingresos, egresos y saldo en el dominio. |
 | `test/money_format_test.dart` | Formato `S/ 1,274.60` y fechas `dd/mm/aaaa`. |
 | `test/in_memory_wallet_repository_test.dart` | Totales de los datos de demostración. |
+| `test/movement_entity_test.dart` | `copyWith` conserva la identidad del movimiento. |
+| `test/movements_bloc_test.dart` | Carga, alta, baja, edición, limpieza y fallo del flujo BLoC. |
 | `test/widget_test.dart` | Saldo visible y ciclo de tres modos en la interfaz. |
 
 ## Errores frecuentes

@@ -66,4 +66,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(app().themeMode, ThemeMode.system);
   });
+
+  testWidgets('edita un movimiento y actualiza el saldo visible', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_createApp());
+    await tester.pumpAndSettle();
+
+    final editButton = find.byTooltip('Editar movimiento').first;
+    await tester.ensureVisible(editButton);
+    await tester.pumpAndSettle();
+    await tester.tap(editButton);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('edit-movement-title')),
+      'Sueldo corregido',
+    );
+    await tester.enterText(
+      find.byKey(const Key('edit-movement-amount')),
+      '1300',
+    );
+    await tester.tap(find.text('Guardar'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, 1000));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sueldo corregido'), findsOneWidget);
+    expect(find.text('S/ 1,374.60'), findsOneWidget);
+  });
 }

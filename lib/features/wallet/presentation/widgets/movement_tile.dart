@@ -8,10 +8,14 @@ class MovementTile extends StatelessWidget {
     super.key,
     required this.movement,
     this.hideAmount = false,
+    this.onEdit,
+    this.onDelete,
   });
 
   final Movement movement;
   final bool hideAmount;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   static const Color _incomeLight = Color(0xFF2E7D32);
   static const Color _incomeDark = Color(0xFF81C784);
@@ -55,9 +59,26 @@ class MovementTile extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        trailing: Text(
-          _displayAmount(),
-          style: TextStyle(color: accent, fontWeight: FontWeight.w600),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _displayAmount(),
+              style: TextStyle(color: accent, fontWeight: FontWeight.w600),
+            ),
+            if (onEdit != null)
+              IconButton(
+                tooltip: 'Editar movimiento',
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_outlined),
+              ),
+            if (onDelete != null)
+              IconButton(
+                tooltip: 'Eliminar movimiento',
+                onPressed: onDelete,
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
+          ],
         ),
       ),
     );

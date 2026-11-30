@@ -22,6 +22,22 @@ class _FakeWalletRepository implements WalletRepository {
     }
     return summary ?? const WalletSummary(movements: []);
   }
+
+  @override
+  Future<WalletSummary> addMovement(Movement movement) async =>
+      summary ?? const WalletSummary(movements: []);
+
+  @override
+  Future<WalletSummary> removeMovement(String movementId) async =>
+      summary ?? const WalletSummary(movements: []);
+
+  @override
+  Future<WalletSummary> clearMovements() async =>
+      const WalletSummary(movements: []);
+
+  @override
+  Future<WalletSummary> updateMovement(Movement movement) async =>
+      summary ?? const WalletSummary(movements: []);
 }
 
 void main() {
@@ -42,10 +58,7 @@ void main() {
     'emite loading y luego success cuando el repositorio responde',
     build: () => BalanceCubit(_FakeWalletRepository(summary: demoSummary)),
     act: (cubit) => cubit.load(),
-    expect: () => [
-      isA<BalanceLoading>(),
-      isA<BalanceSuccess>(),
-    ],
+    expect: () => [isA<BalanceLoading>(), isA<BalanceSuccess>()],
     verify: (cubit) {
       expect((cubit.state as BalanceSuccess).summary.balance, 1200);
     },
@@ -55,10 +68,7 @@ void main() {
     'emite failure cuando el repositorio lanza una excepción',
     build: () => BalanceCubit(_FakeWalletRepository(error: Exception('error'))),
     act: (cubit) => cubit.load(),
-    expect: () => [
-      isA<BalanceLoading>(),
-      isA<BalanceFailure>(),
-    ],
+    expect: () => [isA<BalanceLoading>(), isA<BalanceFailure>()],
   );
 
   blocTest<BalanceCubit, BalanceState>(

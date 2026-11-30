@@ -1,0 +1,226 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
+import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_bloc.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_event.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_state.dart';
+
+class _FailingWalletRepository implements WalletRepository {
+  @override
+  Future<WalletSummary> loadSummary() async =>
+      throw Exception('network unavailable');
+
+  @override
+  Future<WalletSummary> addMovement(Movement movement) async =>
+      throw Exception('write failed');
+
+  @override
+  Future<WalletSummary> removeMovement(String movementId) async =>
+      throw Exception('delete failed');
+
+  @override
+  Future<WalletSummary> clearMovements() async =>
+      throw Exception('clear failed');
+
+  @override
+  Future<WalletSummary> updateMovement(Movement movement) async =>
+      throw Exception('update failed');
+}
+
+void main() {
+  final initialMovements = [
+    Movement(
+      id: 'income-1',
+      title: 'Beca',
+      category: 'Estudios',
+      amount: 500,
+      type: MovementType.income,
+      date: DateTime(2026, 11, 1),
+    ),
+    Movement(
+      id: 'expense-1',
+      title: 'Libros',
+      category: 'Estudios',
+      amount: 100,
+      type: MovementType.expense,
+      date: DateTime(2026, 11, 2),
+    ),
+  ];
+
+  blocTest<MovementsBloc, MovementsState>(
+    'parte de estado inicial',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    expect: () => <MovementsState>[],
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'carga el resumen al iniciar',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    act: (bloc) => bloc.add(const MovementsStarted()),
+    expect: () => [const MovementsLoading(), isA<MovementsReady>()],
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'agrega un movimiento y publica el resumen actualizado',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) => bloc.add(
+      MovementAdded(
+        Movement(
+          id: 'income-2',
+          title: 'Trabajo',
+          category: 'Empleo',
+          amount: 200,
+          type: MovementType.income,
+          date: DateTime(2026, 11, 3),
+        ),
+      ),
+    ),
+    expect: () => [isA<MovementsReady>()],
+    verify: (bloc) {
+      final summary = (bloc.state as MovementsReady).summary;
+      expect(summary.movements, hasLength(3));
+      expect(summary.balance, 600);
+    },
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'elimina un movimiento por id',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) => bloc.add(const MovementRemoved('expense-1')),
+    expect: () => [isA<MovementsReady>()],
+    verify: (bloc) {
+      final summary = (bloc.state as MovementsReady).summary;
+      expect(summary.movements, hasLength(1));
+      expect(summary.balance, 500);
+    },
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'edita en el mismo lugar, conserva id y actualiza el saldo',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) => bloc.add(
+      MovementUpdated(
+        initialMovements[1].copyWith(title: 'Textos', amount: 150),
+      ),
+    ),
+    expect: () => [isA<MovementsReady>()],
+    verify: (bloc) {
+      final updated = (bloc.state as MovementsReady).summary;
+      expect(updated.movements, hasLength(2));
+      expect(updated.movements[1].id, 'expense-1');
+      expect(updated.movements[1].title, 'Textos');
+      expect(updated.balance, 350);
+    },
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'emite fallo estable cuando falla la carga',
+    build: () => MovementsBloc(_FailingWalletRepository()),
+    act: (bloc) => bloc.add(const MovementsStarted()),
+    expect: () => [
+      const MovementsLoading(),
+      const MovementsFailure('No se pudo cargar el resumen de la billetera.'),
+    ],
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'emite fallo cuando falla una edición',
+    build: () => MovementsBloc(_FailingWalletRepository()),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) => bloc.add(
+      MovementUpdated(initialMovements.first.copyWith(title: 'Actualizado')),
+    ),
+    expect: () => [
+      const MovementsFailure('No se pudo actualizar el movimiento.'),
+    ],
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'emite fallo cuando falla un alta',
+    build: () => MovementsBloc(_FailingWalletRepository()),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) => bloc.add(MovementAdded(initialMovements.first)),
+    expect: () => [const MovementsFailure('No se pudo guardar el movimiento.')],
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'emite fallo cuando falla una baja',
+    build: () => MovementsBloc(_FailingWalletRepository()),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) => bloc.add(const MovementRemoved('expense-1')),
+    expect: () => [
+      const MovementsFailure('No se pudo eliminar el movimiento.'),
+    ],
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'no emite un estado nuevo al editar un id inexistente',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) => bloc.add(
+      MovementUpdated(
+        Movement(
+          id: 'unknown',
+          title: 'No existe',
+          category: 'Prueba',
+          amount: 10,
+          type: MovementType.income,
+          date: DateTime(2026, 11, 4),
+        ),
+      ),
+    ),
+    expect: () => <MovementsState>[],
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'limpia todos los movimientos',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) => bloc.add(const MovementsCleared()),
+    expect: () => [isA<MovementsReady>()],
+    verify: (bloc) {
+      expect((bloc.state as MovementsReady).summary.movements, isEmpty);
+    },
+  );
+}
