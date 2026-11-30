@@ -7,13 +7,7 @@ import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_state.
 class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
   MovementsBloc(this._repository) : super(const MovementsInitial()) {
     on<MovementsStarted>(_onStarted);
-    on<MovementAdded>(
-      (event, emit) => _execute(
-        emit,
-        () => _repository.addMovement(event.movement),
-        'No se pudo guardar el movimiento.',
-      ),
-    );
+    on<MovementAdded>(_onMovementAdded);
     on<MovementRemoved>(
       (event, emit) => _execute(
         emit,
@@ -38,6 +32,22 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
   }
 
   final WalletRepository _repository;
+
+  Future<void> _onMovementAdded(
+    MovementAdded event,
+    Emitter<MovementsState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is MovementsReady) {
+      emit(currentState.copyWith(isSaving: true));
+    }
+
+    await _execute(
+      emit,
+      () => _repository.addMovement(event.movement),
+      'No se pudo guardar el movimiento.',
+    );
+  }
 
   Future<void> _onStarted(
     MovementsStarted event,

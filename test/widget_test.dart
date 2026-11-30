@@ -96,4 +96,33 @@ void main() {
     expect(find.text('Sueldo corregido'), findsOneWidget);
     expect(find.text('S/ 1,374.60'), findsOneWidget);
   });
+
+  testWidgets('muestra el guardado sin ocultar el resumen', (tester) async {
+    await tester.pumpWidget(_createApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ingreso'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('new-movement-title')),
+      'Ingreso de prueba',
+    );
+    await tester.enterText(
+      find.byKey(const Key('new-movement-category')),
+      'Trabajo',
+    );
+    await tester.enterText(find.byKey(const Key('new-movement-amount')), '100');
+    await tester.tap(find.text('Guardar'));
+    await tester.pump();
+
+    expect(find.byKey(const Key('movement-saving-progress')), findsOneWidget);
+    expect(find.text('Guardando…'), findsOneWidget);
+    expect(find.text('Saldo disponible'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('movement-saving-progress')), findsNothing);
+    expect(find.text('S/ 1,374.60'), findsOneWidget);
+  });
 }

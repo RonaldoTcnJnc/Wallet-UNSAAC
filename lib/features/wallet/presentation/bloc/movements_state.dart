@@ -20,12 +20,19 @@ final class MovementsLoading extends MovementsState {
 }
 
 final class MovementsReady extends MovementsState {
-  const MovementsReady(this.summary);
+  const MovementsReady(this.summary, {this.isSaving = false});
 
   final WalletSummary summary;
+  final bool isSaving;
+
+  MovementsReady copyWith({WalletSummary? summary, bool? isSaving}) =>
+      MovementsReady(
+        summary ?? this.summary,
+        isSaving: isSaving ?? this.isSaving,
+      );
 
   @override
-  List<Object?> get props => [summary];
+  List<Object?> get props => [summary, isSaving];
 }
 
 final class MovementsFailure extends MovementsState {

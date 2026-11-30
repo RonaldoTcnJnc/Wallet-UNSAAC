@@ -171,6 +171,17 @@ class _WalletHomePageState extends State<WalletHomePage> {
                   'Este es el resumen de tus finanzas en noviembre de 2026.',
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                 ),
+                if (state.isSaving) ...[
+                  const SizedBox(height: 12),
+                  const LinearProgressIndicator(
+                    key: Key('movement-saving-progress'),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Guardando…',
+                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 BlocSelector<ThemeCubit, ThemeState, Color>(
                   selector: (state) => state.seedColor,

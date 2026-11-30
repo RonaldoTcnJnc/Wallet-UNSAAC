@@ -50,6 +50,17 @@ void main() {
     ),
   ];
 
+  test('MovementsReady copia isSaving sin mutar el estado original', () {
+    final ready = MovementsReady(WalletSummary(movements: initialMovements));
+    final saving = ready.copyWith(isSaving: true);
+
+    expect(ready.isSaving, isFalse);
+    expect(saving.isSaving, isTrue);
+    expect(saving.summary, ready.summary);
+    expect(saving, isNot(ready));
+    expect(saving.copyWith(isSaving: true), saving);
+  });
+
   blocTest<MovementsBloc, MovementsState>(
     'parte de estado inicial',
     build: () => MovementsBloc(
@@ -94,7 +105,18 @@ void main() {
         ),
       ),
     ),
-    expect: () => [isA<MovementsReady>()],
+    expect: () => [
+      isA<MovementsReady>().having(
+        (state) => state.isSaving,
+        'isSaving',
+        isTrue,
+      ),
+      isA<MovementsReady>().having(
+        (state) => state.isSaving,
+        'isSaving',
+        isFalse,
+      ),
+    ],
     verify: (bloc) {
       final summary = (bloc.state as MovementsReady).summary;
       expect(summary.movements, hasLength(3));
@@ -171,7 +193,14 @@ void main() {
     build: () => MovementsBloc(_FailingWalletRepository()),
     seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
     act: (bloc) => bloc.add(MovementAdded(initialMovements.first)),
-    expect: () => [const MovementsFailure('No se pudo guardar el movimiento.')],
+    expect: () => [
+      isA<MovementsReady>().having(
+        (state) => state.isSaving,
+        'isSaving',
+        isTrue,
+      ),
+      const MovementsFailure('No se pudo guardar el movimiento.'),
+    ],
   );
 
   blocTest<MovementsBloc, MovementsState>(
