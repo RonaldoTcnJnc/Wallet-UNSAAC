@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet_unsaac/features/auth/domain/entities/auth_user.dart';
-import 'package:wallet_unsaac/features/auth/domain/repositories/auth_repository.dart';
 
 void main() {
   test('AuthUser conserva el UID al actualizar el nombre visible', () {
