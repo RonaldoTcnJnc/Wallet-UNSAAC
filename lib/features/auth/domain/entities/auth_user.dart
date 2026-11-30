@@ -7,11 +7,16 @@ class AuthUser extends Equatable {
   final String email;
   final String? displayName;
 
-  AuthUser copyWith({String? uid, String? email, String? displayName}) {
+  AuthUser copyWith({
+    String? uid,
+    String? email,
+    String? displayName,
+    bool clearDisplayName = false,
+  }) {
     return AuthUser(
       uid: uid ?? this.uid,
       email: email ?? this.email,
-      displayName: displayName ?? this.displayName,
+      displayName: clearDisplayName ? null : displayName ?? this.displayName,
     );
   }
 
