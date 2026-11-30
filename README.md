@@ -1,41 +1,58 @@
-# Wallet UNSAAC — Sesion 2 (D1)
+# Wallet UNSAAC — Sesión 3 (D2 parcial)
 
 Aplicativo académico de finanzas personales del curso **Desarrollo de Software II**
 de la Escuela Profesional de Ingeniería Informática y de Sistemas de la UNSAAC.
 Autor: **RonaldoTcnJnc**.
 
-La aplicación usa arquitectura por capas, Material 3, Cubit para el tema y un
-flujo BLoC para los movimientos. Firebase Core está configurado para Android y
-Web. Los movimientos se mantienen en memoria; no se ha implementado autenticación
-ni persistencia en Firestore.
+La aplicación usa arquitectura por capas, Material 3, Cubit para el tema y BLoC
+para movimientos y autenticación. Firebase Core está configurado para Android y
+Web. Firebase Authentication habilita registro e inicio de sesión con correo y
+contraseña; sin credenciales configuradas, el proyecto usa repositorios en
+memoria para demostración y pruebas.
+
+## Sesión 3: autenticación
+
+- Registro e inicio de sesión con correo y contraseña.
+- Cierre de sesión y recuperación reactiva mediante `authStateChanges()`.
+- `AuthBloc`, estados sellados, `AuthGate` y formularios validados.
+- Recuperación de contraseña con mensaje genérico para evitar enumeración de cuentas.
+- Nombre visible e inicial del usuario en la billetera.
+- Diferenciación entre cierre voluntario y sesión expirada.
+- Repositorio Firebase real y `InMemoryAuthRepository` para modo local.
+- Tres retos separados en commits individuales en la rama `sesion-03`.
+
+D2 permanece parcial hasta completar la navegación protegida con GoRouter en la
+Sesión 4. Esta sesión integra identidad y estado de sesión; no agrega todavía
+rutas protegidas ni reglas de autorización.
 
 ## Funcionalidad actual
 
-- Resumen con ingresos, egresos, saldo y siete movimientos de demostración.
-- Alta, edición, eliminación y limpieza del historial mediante `MovementsBloc`.
-- Indicador inline `Guardando…` al registrar un movimiento, sin ocultar el resumen.
-- SnackBar de error con acción de reintento; los fallos de mutación conservan la lista.
-- Filtros de todos, ingresos y egresos con `BlocSelector`; el saldo total no cambia.
-- Edición de título y monto conservando la identidad del movimiento y recalculando
-   el saldo en el dominio.
-- Tema claro, oscuro o del sistema, con la preferencia guardada entre sesiones.
+- Resumen con ingresos, egresos, saldo y movimientos de demostración.
+- Alta, edición, eliminación y limpieza mediante `MovementsBloc`.
+- Indicador inline de guardado sin ocultar la billetera.
+- SnackBar de error con reintento y conservación del contexto anterior.
+- Filtros de todos, ingresos y egresos sin modificar el saldo.
+- Tema claro, oscuro o del sistema persistido entre ejecuciones.
+- Acceso, registro, recuperación, perfil y cierre de sesión.
 - Firebase Core inicializado en Android y Web.
-- Retos 1–4 de la Sesión 2 completados en la rama `sesion-02`.
+- Retos 1–4 de la Sesión 2 y retos 1–3 de la Sesión 3 completados.
 
 ## Estado verificado
 
 | Verificación | Resultado |
 |---|---|
 | Flutter / Dart | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
+| Rama | `sesion-03` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 53 pruebas aprobadas |
-| `flutter build web` | Compilación correcta |
-| Android | Ejecutada en emulador; Firebase muestra «conectado» |
-| Firebase | Proyecto `wallet-unsaac-bb1b5`; apps Android y Web registradas |
+| `flutter test` | 67 pruebas aprobadas |
+| Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
+| `firebase_auth` | Versión compatible `^7.0.1` |
+| Modo local | Activo sin credenciales reales o fuera de Android/Web |
 
-Las capturas de evidencia se guardan fuera del repositorio, en
-`../evidencias_wallet_unsaac/`: `firebase-android.png` y `firebase-web.png`.
+Las evidencias de la Sesión 3 se encuentran en `../Sesion3/Evidencias/`:
+`01_auth_login.png`, `02_flutter_analyze.png`, `03_flutter_test.png` y
+`04_git_commits.png`. El informe LaTeX está en `../Sesion3/Informe/`.
 
 ## Requisitos
 
@@ -83,24 +100,60 @@ mismo identificador en Firebase Console y vuelve a ejecutar FlutterFire. Firebas
 Core no tiene soporte oficial directo de FlutterFire para Linux; esa plataforma
 abre en modo local.
 
+### Configurar Firebase Authentication
+
+El proyecto usado es `wallet-unsaac-bb1b5`; contiene una app Android
+(`pe.edu.unsaac.wallet_unsaac`) y una app Web.
+
+En Firebase Console habilita el proveedor **Email/Password**:
+
+1. Abre Authentication → Get started.
+2. Selecciona Sign-in method.
+3. Habilita Email/Password.
+4. Verifica el applicationId Android antes de ejecutar la app.
+
+El proveedor de correo y contraseña no necesita SHA-1. Android y Web usan
+`Firebase.initializeApp` con `DefaultFirebaseOptions.currentPlatform`. Linux
+abre en modo local porque esa plataforma no está incluida oficialmente en las
+opciones generadas por FlutterFire.
+
 ## Estructura del proyecto
 
 ```text
 lib/
-lib/main.dart: initialization Firebase y runApp
-lib/app.dart: providers y MaterialApp
-lib/firebase_options.dart: configuración cliente Android/Web
-lib/core/config/: inicio y estado de Firebase
-lib/core/theme/: tema, persistencia y ThemeCubit
-lib/core/privacy/: estado de privacidad
-lib/core/utils/: formato monetario y fechas
-lib/features/wallet/domain/entities/: Movement y WalletSummary
-lib/features/wallet/domain/repositories/: contrato WalletRepository
-lib/features/wallet/data/repositories/: InMemoryWalletRepository
-lib/features/wallet/presentation/bloc/: eventos, estados y MovementsBloc
-lib/features/wallet/presentation/pages/: WalletHomePage
-lib/features/wallet/presentation/widgets/: tarjetas y MovementTile
-test/: pruebas unitarias, BLoC y widgets
+├── main.dart                         # inicialización y runApp
+├── app.dart                          # providers, tema y AuthGate
+├── firebase_options.dart             # opciones Android/Web generadas
+├── core/
+│   ├── config/                       # Firebase bootstrap y estado
+│   ├── privacy/                      # PrivacyCubit
+│   ├── theme/                        # preferencias y ThemeCubit
+│   └── utils/                        # formato de dinero y fechas
+└── features/
+    ├── auth/
+    │   ├── domain/
+    │   │   ├── entities/             # AuthUser
+    │   │   └── repositories/         # AuthRepository y fallos
+    │   ├── data/
+    │   │   └── repositories/         # Firebase, memoria y mapper
+    │   └── presentation/
+    │       ├── bloc/                 # AuthBloc, eventos y estados
+    │       ├── pages/                # acceso y registro
+    │       ├── auth_gate.dart        # decisión login/billetera
+    │       └── auth_validators.dart
+    └── wallet/
+        ├── domain/                   # Movement, WalletSummary y contrato
+        ├── data/                     # repositorio en memoria
+        └── presentation/             # BLoC, páginas y widgets
+
+test/
+├── auth_bloc_test.dart
+├── auth_password_reset_test.dart
+├── auth_profile_test.dart
+├── auth_session_expiry_test.dart
+├── movements_bloc_test.dart
+├── widget_test.dart
+└── ...pruebas de dominio, tema y privacidad
 ```
 
 Las pruebas están en `test/`. La regla de dependencia es unidireccional:
@@ -115,20 +168,45 @@ presentation → domain ← data
 
 El diagrama editable está en [`docs/arquitectura.md`](docs/arquitectura.md).
 
-## Flujo BLoC de la sesión
+## Flujo de autenticación
 
-El flujo de movimientos separa intención, operación de datos y estado visible:
+La identidad recorre una separación estricta entre interfaz, presentación,
+dominio y datos:
+
+```text
+AuthPage / AuthGate
+  │ envían AuthLoginRequested, AuthRegisterRequested o AuthLogoutRequested
+  ▼
+AuthBloc
+  │ observa authStateChanges()
+  ├─ AuthStarted ─────────► Loading ─► Authenticated o Unauthenticated
+  ├─ AuthPasswordReset ───► mensaje genérico de recuperación
+  ├─ AuthUpdateName ──────► Authenticated con nuevo displayName
+  └─ AuthSessionExpired ──► Unauthenticated(expired=true)
+  │ llama al contrato
+  ▼
+AuthRepository
+  ├─ FirebaseAuthRepository ───► Firebase Authentication
+  └─ InMemoryAuthRepository ──► usuario de demostración
+  │
+  ▼
+AuthGate ─► login/registro o WalletHomePage
+```
+
+## Flujo BLoC de movimientos
+
+El flujo de movimientos conserva el diseño dirigido por eventos de la Sesión 2:
 
 ```text
 Formulario / filtros / acciones de fila
-   │ envían eventos
+   │ envían MovementsEvent
    ▼
 MovementsBloc
-  ├─ MovementsStarted ───────────────► Loading ─► Ready o Failure
-  ├─ MovementAdded ─────────────────► Ready(isSaving=true) ─► Ready(false)
-  ├─ MovementUpdated / Removed ──────► operación y resumen actualizado
-  ├─ MovementsCleared ──────────────► historial vacío
-  └─ MovementsFilterChanged ─────────► cambia solo el filtro de presentación
+  ├─ Started ──────────────► Loading ─► Ready o Failure
+  ├─ Added ────────────────► Ready(isSaving=true) ─► Ready(false)
+  ├─ Updated / Removed ────► resumen actualizado
+  ├─ Cleared ──────────────► historial vacío
+  └─ FilterChanged ────────► cambia solo el filtro visible
    │ llama al contrato
    ▼
 WalletRepository ─► InMemoryWalletRepository ─► WalletSummary
@@ -152,9 +230,8 @@ La página usa `BlocBuilder` con un `switch` exhaustivo para los estados de carg
 
 ## Decisiones de diseño
 
-1. **Estado inmutable con `Equatable`.** `ThemeState` implementa `props`, de
-   modo que BLoC puede comparar estados por valor y evitar reconstrucciones
-   innecesarias.
+1. **Estado inmutable con `Equatable`.** Los estados de tema, movimientos y
+   autenticación permiten comparar valores y evitar reconstrucciones innecesarias.
 2. **Tema persistente.** `ThemePreferences` separa el almacenamiento del Cubit;
    los valores ausentes o inválidos vuelven a `ThemeMode.system`.
 3. **Repositorio abstracto.** `WalletRepository` aísla la fuente de datos. En
@@ -165,7 +242,13 @@ La página usa `BlocBuilder` con un `switch` exhaustivo para los estados de carg
 5. **Permiso de Internet en el manifiesto principal.** La plantilla de Flutter
    solo lo declara en `debug` y `profile`; sin el permiso en `main`, un APK de
    release no puede hablar con Firebase ni con una API REST.
-6. **Configuración Firebase de cliente.** `lib/firebase_options.dart` contiene
+6. **AuthGate no desmonta formularios durante la carga.** `buildWhen` conserva
+   la pantalla de acceso mientras `AuthLoading` se procesa y evita perder datos.
+7. **Sesión persistente administrada por Firebase.** El cliente escucha
+   `authStateChanges()` y no guarda contraseñas o tokens en SharedPreferences.
+8. **Mensajes seguros ante recuperación.** El resultado es genérico aunque exista
+   o no exista el correo, evitando enumeración de cuentas.
+9. **Configuración Firebase de cliente.** `lib/firebase_options.dart` contiene
    opciones públicas de cliente generadas por FlutterFire; no contiene claves de
    cuenta de servicio. `google-services.json`, `key.properties` y los almacenes
    de claves se mantienen fuera del repositorio. La autorización de datos debe
@@ -184,6 +267,10 @@ La página usa `BlocBuilder` con un `switch` exhaustivo para los estados de carg
 | `test/movements_bloc_test.dart` | 18 casos: inicialización, operaciones, fallos, supresión y filtros. |
 | `test/widget_test.dart` | Edición, guardado visible, SnackBar/reintento y filtros en UI. |
 | `test/privacy_cubit_test.dart` | Visibilidad del saldo e importes en movimientos. |
+| `test/auth_bloc_test.dart` | Estado inicial, sesión, acceso, registro, cierre y expiración. |
+| `test/auth_password_reset_test.dart` | Recuperación correcta y fallida sin revelar cuentas. |
+| `test/auth_profile_test.dart` | Nombre actualizado, conservación del UID y nombre vacío. |
+| `test/auth_session_expiry_test.dart` | Diferenciación entre cierre voluntario y sesión expirada. |
 
 ## Errores frecuentes
 
