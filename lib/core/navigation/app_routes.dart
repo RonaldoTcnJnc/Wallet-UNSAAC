@@ -1,0 +1,15 @@
+abstract final class AppRoutes {
+  static const splash = AppRoute('/splash', 'splash');
+  static const login = AppRoute('/login', 'login');
+  static const register = AppRoute('/register', 'register');
+  static const home = AppRoute('/home', 'home');
+  static const profile = AppRoute('/profile', 'profile');
+  static const movementDetail = AppRoute('/movement/:id', 'movementDetail');
+}
+
+class AppRoute {
+  const AppRoute(this.path, this.name);
+
+  final String path;
+  final String name;
+}

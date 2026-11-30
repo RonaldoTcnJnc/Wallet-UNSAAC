@@ -1,0 +1,208 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:wallet_unsaac/core/config/firebase_status.dart';
+import 'package:wallet_unsaac/core/navigation/app_router.dart';
+import 'package:wallet_unsaac/core/privacy/privacy_cubit.dart';
+import 'package:wallet_unsaac/core/theme/app_theme.dart';
+import 'package:wallet_unsaac/core/theme/theme_cubit.dart';
+import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
+import 'package:wallet_unsaac/features/auth/domain/entities/auth_user.dart';
+import 'package:wallet_unsaac/features/auth/domain/repositories/auth_repository.dart';
+import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_event.dart';
+import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
+import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_bloc.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_event.dart';
+
+class _MemoryThemePreferences implements ThemePreferences {
+  @override
+  Future<ThemeMode> loadMode() async => ThemeMode.system;
+
+  @override
+  Future<void> saveMode(ThemeMode mode) async {}
+}
+
+class _FakeAuthRepository implements AuthRepository {
+  _FakeAuthRepository({this.initialUser});
+
+  final AuthUser? initialUser;
+  final StreamController<AuthUser?> _controller =
+      StreamController<AuthUser?>.broadcast();
+
+  @override
+  Stream<AuthUser?> authStateChanges() async* {
+    yield initialUser;
+    yield* _controller.stream;
+  }
+
+  void emit(AuthUser? user) => _controller.add(user);
+
+  @override
+  Future<AuthUser> signIn({
+    required String email,
+    required String password,
+  }) async {
+    const user = AuthUser(uid: 'uid-test', email: 'test@unsaac.edu.pe');
+    _controller.add(user);
+    return user;
+  }
+
+  @override
+  Future<AuthUser> register({
+    required String email,
+    required String password,
+  }) async {
+    const user = AuthUser(uid: 'uid-test', email: 'test@unsaac.edu.pe');
+    _controller.add(user);
+    return user;
+  }
+
+  @override
+  Future<void> signOut() async {
+    _controller.add(null);
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {}
+
+  @override
+  Future<AuthUser> updateDisplayName(String name) async {
+    final user = AuthUser(
+      uid: 'uid-test',
+      email: 'test@unsaac.edu.pe',
+      displayName: name.trim().isEmpty ? null : name.trim(),
+    );
+    _controller.add(user);
+    return user;
+  }
+
+  void dispose() => _controller.close();
+}
+
+Future<({GoRouter router, _FakeAuthRepository authRepository})>
+_pumpNavigationApp(WidgetTester tester, {AuthUser? initialUser}) async {
+  final authRepository = _FakeAuthRepository(initialUser: initialUser);
+  final authBloc = AuthBloc(repository: authRepository)
+    ..add(const AuthStarted());
+  final walletRepository =
+      InMemoryWalletRepository(latency: Duration.zero) as WalletRepository;
+  final movementsBloc = MovementsBloc(walletRepository)
+    ..add(const MovementsStarted());
+  final appRouter = AppRouter(
+    authBloc: authBloc,
+    firebaseStatus: const FirebaseStatus.notConfigured(),
+  );
+  final themePreferences = _MemoryThemePreferences();
+
+  await tester.pumpWidget(
+    MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<AuthRepository>.value(value: authRepository),
+        RepositoryProvider<WalletRepository>.value(value: walletRepository),
+      ],
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: authBloc),
+          BlocProvider.value(value: movementsBloc),
+          BlocProvider(create: (_) => PrivacyCubit()),
+          BlocProvider(
+            create: (_) => ThemeCubit(
+              themePreferences: themePreferences,
+              initialMode: ThemeMode.system,
+            ),
+          ),
+        ],
+        child: BlocBuilder<ThemeCubit, dynamic>(
+          builder: (context, themeState) {
+            return MaterialApp.router(
+              title: 'Wallet UNSAAC navegación',
+              theme: AppTheme.light(seedColor: themeState.seedColor),
+              darkTheme: AppTheme.dark(seedColor: themeState.seedColor),
+              themeMode: themeState.mode,
+              routerConfig: appRouter.router,
+            );
+          },
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  addTearDown(() {
+    appRouter.dispose();
+    movementsBloc.close();
+    authBloc.close();
+    authRepository.dispose();
+  });
+  return (router: appRouter.router, authRepository: authRepository);
+}
+
+void main() {
+  testWidgets('sin sesión /home redirige a /login', (tester) async {
+    final app = await _pumpNavigationApp(tester);
+
+    app.router.go('/home');
+    await tester.pumpAndSettle();
+
+    expect(app.router.routeInformationProvider.value.uri.path, '/login');
+  });
+
+  testWidgets('con sesión /login redirige a /home', (tester) async {
+    final app = await _pumpNavigationApp(
+      tester,
+      initialUser: const AuthUser(uid: 'uid-test', email: 'test@unsaac.edu.pe'),
+    );
+
+    app.router.go('/login');
+    await tester.pumpAndSettle();
+
+    expect(app.router.routeInformationProvider.value.uri.path, '/home');
+  });
+
+  testWidgets('logout desde perfil vuelve a /login', (tester) async {
+    final app = await _pumpNavigationApp(
+      tester,
+      initialUser: const AuthUser(uid: 'uid-test', email: 'test@unsaac.edu.pe'),
+    );
+
+    app.router.go('/profile');
+    await tester.pumpAndSettle();
+
+    app.authRepository.emit(null);
+    await tester.pumpAndSettle();
+
+    expect(app.router.routeInformationProvider.value.uri.path, '/login');
+  });
+
+  testWidgets('detalle muestra el parámetro del movimiento', (tester) async {
+    final app = await _pumpNavigationApp(
+      tester,
+      initialUser: const AuthUser(uid: 'uid-test', email: 'test@unsaac.edu.pe'),
+    );
+
+    app.router.go('/movement/tx-001');
+    await tester.pumpAndSettle();
+
+    expect(
+      app.router.routeInformationProvider.value.uri.path,
+      '/movement/tx-001',
+    );
+    expect(find.text('Detalle del movimiento'), findsOneWidget);
+  });
+
+  testWidgets('ruta inexistente muestra la página de error', (tester) async {
+    final app = await _pumpNavigationApp(
+      tester,
+      initialUser: const AuthUser(uid: 'uid-test', email: 'test@unsaac.edu.pe'),
+    );
+
+    app.router.go('/ruta-inexistente');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ruta no encontrada'), findsOneWidget);
+  });
+}

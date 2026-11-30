@@ -7,18 +7,26 @@ import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 
 class AuthPage extends StatefulWidget {
-  const AuthPage({super.key});
+  const AuthPage({super.key, this.initialRegister = false});
+
+  final bool initialRegister;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
 }
 
 class _AuthPageState extends State<AuthPage> {
-  bool register = false;
+  late bool register;
   final formKey = GlobalKey<FormState>();
   final email = TextEditingController();
   final password = TextEditingController();
   final confirmation = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    register = widget.initialRegister;
+  }
 
   @override
   void dispose() {

@@ -1,4 +1,4 @@
-# Wallet UNSAAC — Sesión 3 (D2 parcial)
+# Wallet UNSAAC — Sesión 4 (D2)
 
 Aplicativo académico de finanzas personales del curso **Desarrollo de Software II**
 de la Escuela Profesional de Ingeniería Informática y de Sistemas de la UNSAAC.
@@ -10,20 +10,18 @@ Web. Firebase Authentication habilita registro e inicio de sesión con correo y
 contraseña; sin credenciales configuradas, el proyecto usa repositorios en
 memoria para demostración y pruebas.
 
-## Sesión 3: autenticación
+## Sesión 4: navegación protegida
 
-- Registro e inicio de sesión con correo y contraseña.
-- Cierre de sesión y recuperación reactiva mediante `authStateChanges()`.
-- `AuthBloc`, estados sellados, `AuthGate` y formularios validados.
-- Recuperación de contraseña con mensaje genérico para evitar enumeración de cuentas.
-- Nombre visible e inicial del usuario en la billetera.
-- Diferenciación entre cierre voluntario y sesión expirada.
-- Repositorio Firebase real y `InMemoryAuthRepository` para modo local.
-- Tres retos separados en commits individuales en la rama `sesion-03`.
+La aplicación usa GoRouter con rutas declaradas y nombradas. El `AuthBloc` se
+adapta mediante `GoRouterRefreshStream` para reevaluar el redirect ante cambios
+de sesión. `StatefulNavigationShell` conserva las ramas de billetera y perfil,
+mientras el detalle utiliza `/movement/:id`.
 
-D2 permanece parcial hasta completar la navegación protegida con GoRouter en la
-Sesión 4. Esta sesión integra identidad y estado de sesión; no agrega todavía
-rutas protegidas ni reglas de autorización.
+- Rutas públicas: `/splash`, `/login`, `/register`.
+- Rutas privadas: `/home`, `/profile`, `/movement/:id`.
+- Página de error para rutas inexistentes.
+- Cierre de sesión protegido por el redirect.
+- Cinco pruebas de navegación con repositorio falso.
 
 ## Funcionalidad actual
 
@@ -35,24 +33,41 @@ rutas protegidas ni reglas de autorización.
 - Tema claro, oscuro o del sistema persistido entre ejecuciones.
 - Acceso, registro, recuperación, perfil y cierre de sesión.
 - Firebase Core inicializado en Android y Web.
-- Retos 1–4 de la Sesión 2 y retos 1–3 de la Sesión 3 completados.
+- Retos 1–4 de la Sesión 2 y retos 1–4 de la Sesión 3 completados.
 
 ## Estado verificado
 
 | Verificación | Resultado |
 |---|---|
 | Flutter / Dart | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
-| Rama | `sesion-03` |
+| Rama | `sesion-04` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 67 pruebas aprobadas |
+| `flutter test` | 72 pruebas aprobadas |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
 | `firebase_auth` | Versión compatible `^7.0.1` |
+| `go_router` | `18.1.4` resuelta mediante `^18.1.3` |
 | Modo local | Activo sin credenciales reales o fuera de Android/Web |
 
-Las evidencias de la Sesión 3 se encuentran en `../Sesion3/Evidencias/`:
+Las evidencias de la Sesión 4 se encuentran en `../Sesion4/Evidencias/`:
 `01_auth_login.png`, `02_flutter_analyze.png`, `03_flutter_test.png` y
-`04_git_commits.png`. El informe LaTeX está en `../Sesion3/Informe/`.
+`04_git_commits.png`. El informe LaTeX está en `../Sesion4/Informe/`.
+
+## Navegación y matriz de accesos
+
+| Estado | `/login` | `/register` | `/home` | `/profile` | `/movement/:id` | Ruta inválida |
+|---|---|---|---|---|---|---|
+| Sin sesión | Permitido | Permitido | `/login` | `/login` | `/login` | Error |
+| Con sesión | `/home` | `/home` | Permitido | Permitido | Permitido | Error |
+| Sesión expirada | `/login` | `/login` | `/login` | `/login` | `/login` | Error |
+
+`GoRouterRefreshStream` convierte el stream de `AuthBloc` en `Listenable`. El
+redirect se ejecuta ante cambios de autenticación y evita ciclos entre rutas
+públicas y privadas.
+
+- `go` sustituye la ubicación actual y permite cambiar de rama.
+- `push` conserva una ruta temporal como detalle.
+- `pop` vuelve a la ubicación anterior.
 
 ## Requisitos
 
@@ -152,6 +167,7 @@ test/
 ├── auth_profile_test.dart
 ├── auth_session_expiry_test.dart
 ├── movements_bloc_test.dart
+├── navigation_test.dart
 ├── widget_test.dart
 └── ...pruebas de dominio, tema y privacidad
 ```
@@ -265,6 +281,7 @@ La página usa `BlocBuilder` con un `switch` exhaustivo para los estados de carg
 | `test/in_memory_wallet_repository_test.dart` | Totales, snapshots inmutables y reemplazo de movimientos. |
 | `test/movement_entity_test.dart` | `copyWith` conserva la identidad del movimiento. |
 | `test/movements_bloc_test.dart` | 18 casos: inicialización, operaciones, fallos, supresión y filtros. |
+| `test/navigation_test.dart` | Guardián, sesión, logout, detalle parametrizado y ruta inexistente. |
 | `test/widget_test.dart` | Edición, guardado visible, SnackBar/reintento y filtros en UI. |
 | `test/privacy_cubit_test.dart` | Visibilidad del saldo e importes en movimientos. |
 | `test/auth_bloc_test.dart` | Estado inicial, sesión, acceso, registro, cierre y expiración. |
