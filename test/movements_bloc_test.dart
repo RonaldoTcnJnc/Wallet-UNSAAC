@@ -85,6 +85,144 @@ void main() {
   );
 
   blocTest<MovementsBloc, MovementsState>(
+    'ignora el filtro mientras el bloc no está listo',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    act: (bloc) =>
+        bloc.add(const MovementsFilterChanged(MovementFilter.income)),
+    expect: () => <MovementsState>[],
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'filtra ingresos sin modificar el resumen ni el saldo',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) =>
+        bloc.add(const MovementsFilterChanged(MovementFilter.income)),
+    expect: () => [
+      isA<MovementsReady>().having(
+        (state) => state.filter,
+        'filter',
+        MovementFilter.income,
+      ),
+    ],
+    verify: (bloc) {
+      final state = bloc.state as MovementsReady;
+      expect(state.visibleMovements.map((movement) => movement.id), [
+        'income-1',
+      ]);
+      expect(state.summary, WalletSummary(movements: initialMovements));
+      expect(state.summary.balance, 400);
+    },
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'filtra egresos sin modificar el resumen ni el saldo',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) =>
+        bloc.add(const MovementsFilterChanged(MovementFilter.expense)),
+    expect: () => [
+      isA<MovementsReady>().having(
+        (state) => state.filter,
+        'filter',
+        MovementFilter.expense,
+      ),
+    ],
+    verify: (bloc) {
+      final state = bloc.state as MovementsReady;
+      expect(state.visibleMovements.map((movement) => movement.id), [
+        'expense-1',
+      ]);
+      expect(state.summary, WalletSummary(movements: initialMovements));
+      expect(state.summary.balance, 400);
+    },
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'muestra todos los movimientos al seleccionar todos',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(
+      WalletSummary(movements: initialMovements),
+      filter: MovementFilter.income,
+    ),
+    act: (bloc) => bloc.add(const MovementsFilterChanged(MovementFilter.all)),
+    expect: () => [
+      isA<MovementsReady>().having(
+        (state) => state.filter,
+        'filter',
+        MovementFilter.all,
+      ),
+    ],
+    verify: (bloc) {
+      final state = bloc.state as MovementsReady;
+      expect(state.visibleMovements, initialMovements);
+      expect(state.summary.balance, 400);
+    },
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'conserva el filtro al agregar un movimiento',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(
+      WalletSummary(movements: initialMovements),
+      filter: MovementFilter.income,
+    ),
+    act: (bloc) => bloc.add(
+      MovementAdded(
+        Movement(
+          id: 'income-2',
+          title: 'Trabajo',
+          category: 'Empleo',
+          amount: 200,
+          type: MovementType.income,
+          date: DateTime(2026, 11, 3),
+        ),
+      ),
+    ),
+    expect: () => [
+      isA<MovementsReady>()
+          .having((state) => state.filter, 'filter', MovementFilter.income)
+          .having((state) => state.isSaving, 'isSaving', isTrue),
+      isA<MovementsReady>()
+          .having((state) => state.filter, 'filter', MovementFilter.income)
+          .having((state) => state.isSaving, 'isSaving', isFalse),
+    ],
+    verify: (bloc) {
+      final state = bloc.state as MovementsReady;
+      expect(state.summary.balance, 600);
+      expect(state.visibleMovements.map((movement) => movement.id), [
+        'income-1',
+        'income-2',
+      ]);
+    },
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
     'agrega un movimiento y publica el resumen actualizado',
     build: () => MovementsBloc(
       InMemoryWalletRepository(

@@ -36,6 +36,7 @@ class MovementTile extends StatelessWidget {
         : scheme.error;
 
     return Card(
+      key: ValueKey('movement-${movement.id}'),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         leading: CircleAvatar(

@@ -8,6 +8,12 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
   MovementsBloc(this._repository) : super(const MovementsInitial()) {
     on<MovementsStarted>(_onStarted);
     on<MovementAdded>(_onMovementAdded);
+    on<MovementsFilterChanged>((event, emit) {
+      final currentState = state;
+      if (currentState is MovementsReady) {
+        emit(currentState.copyWith(filter: event.filter));
+      }
+    });
     on<MovementRemoved>(
       (event, emit) => _execute(
         emit,
@@ -42,7 +48,13 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
       emit(currentState.copyWith(isSaving: true));
     } else if (currentState is MovementsFailure &&
         currentState.summary != null) {
-      emit(MovementsReady(currentState.summary!, isSaving: true));
+      emit(
+        MovementsReady(
+          currentState.summary!,
+          isSaving: true,
+          filter: currentState.filter,
+        ),
+      );
     }
 
     await _execute(
@@ -75,18 +87,29 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
       MovementsFailure(:final summary) => summary,
       _ => null,
     };
+    final previousFilter = switch (currentState) {
+      MovementsReady(:final filter) => filter,
+      MovementsFailure(:final filter) => filter,
+      _ => MovementFilter.all,
+    };
     if (currentState is MovementsFailure && previousSummary != null) {
-      emit(MovementsReady(previousSummary));
+      emit(MovementsReady(previousSummary, filter: previousFilter));
     }
 
     try {
       final summary = await operation();
       if (!emit.isDone) {
-        emit(MovementsReady(summary));
+        emit(MovementsReady(summary, filter: previousFilter));
       }
     } on Exception {
       if (!emit.isDone) {
-        emit(MovementsFailure(errorMessage, summary: previousSummary));
+        emit(
+          MovementsFailure(
+            errorMessage,
+            summary: previousSummary,
+            filter: previousFilter,
+          ),
+        );
       }
     }
   }

@@ -122,6 +122,12 @@ void main() {
     await tester.pumpWidget(_createApp());
     await tester.pumpAndSettle();
 
+    await tester.dragUntilVisible(
+      find.text('Sueldo de prácticas'),
+      find.byType(ListView),
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
     final editButton = find.byTooltip('Editar movimiento').first;
     await tester.ensureVisible(editButton);
     await tester.pumpAndSettle();
@@ -139,11 +145,19 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, 1000));
-    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text('S/ 1,374.60'),
+      find.byType(ListView),
+      const Offset(0, 1000),
+    );
+    expect(find.text('S/ 1,374.60'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.text('Sueldo corregido'),
+      find.byType(ListView),
+      const Offset(0, -300),
+    );
 
     expect(find.text('Sueldo corregido'), findsOneWidget);
-    expect(find.text('S/ 1,374.60'), findsOneWidget);
   });
 
   testWidgets('muestra el guardado sin ocultar el resumen', (tester) async {
@@ -200,6 +214,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('No se pudo guardar el movimiento.'), findsOneWidget);
+      await tester.dragUntilVisible(
+        find.text('Beca conservada'),
+        find.byType(ListView),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Beca conservada'), findsOneWidget);
       expect(find.text('S/ 500.00'), findsNWidgets(2));
       expect(find.text('Reintentar'), findsOneWidget);
@@ -233,5 +253,57 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(ListView), findsNothing);
+  });
+
+  testWidgets('filtra la lista y conserva el saldo total', (tester) async {
+    await tester.pumpWidget(_createApp());
+    await tester.pumpAndSettle();
+
+    final listView = find.byType(ListView);
+    final filterControl = find.byKey(const Key('movement-filter-control'));
+    await tester.dragUntilVisible(
+      filterControl,
+      listView,
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: filterControl, matching: find.text('Egresos')),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.dragUntilVisible(
+      find.text('Pensión universitaria'),
+      listView,
+      const Offset(0, -300),
+    );
+    expect(find.text('Pensión universitaria'), findsOneWidget);
+    expect(find.text('Sueldo de prácticas'), findsNothing);
+
+    await tester.dragUntilVisible(
+      find.text('S/ 1,274.60'),
+      listView,
+      const Offset(0, 1000),
+    );
+    expect(find.text('S/ 1,274.60'), findsOneWidget);
+
+    await tester.dragUntilVisible(
+      filterControl,
+      listView,
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: filterControl, matching: find.text('Ingresos')),
+    );
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text('Sueldo de prácticas'),
+      listView,
+      const Offset(0, -300),
+    );
+
+    expect(find.text('Sueldo de prácticas'), findsOneWidget);
+    expect(find.text('Pensión universitaria'), findsNothing);
   });
 }

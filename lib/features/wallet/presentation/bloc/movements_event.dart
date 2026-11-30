@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_state.dart';
 
 sealed class MovementsEvent extends Equatable {
   const MovementsEvent();
@@ -44,4 +45,13 @@ final class MovementUpdated extends MovementsEvent {
 
   @override
   List<Object?> get props => [movement];
+}
+
+final class MovementsFilterChanged extends MovementsEvent {
+  const MovementsFilterChanged(this.filter);
+
+  final MovementFilter filter;
+
+  @override
+  List<Object?> get props => [filter];
 }

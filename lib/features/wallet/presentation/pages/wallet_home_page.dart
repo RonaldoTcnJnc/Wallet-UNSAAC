@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:equatable/equatable.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
 import 'package:wallet_unsaac/core/privacy/privacy_cubit.dart';
 import 'package:wallet_unsaac/core/theme/theme_cubit.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_event.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_state.dart';
@@ -124,22 +126,24 @@ class _WalletHomePageState extends State<WalletHomePage> {
             );
         }
       },
-      child: BlocBuilder<MovementsBloc, MovementsState>(
-        builder: (context, state) {
-          if (state is MovementsLoading || state is MovementsInitial) {
+      child: BlocSelector<MovementsBloc, MovementsState, _WalletPageSelection>(
+        selector: _WalletPageSelection.fromState,
+        builder: (context, pageState) {
+          if (pageState.isLoading) {
             return const Scaffold(
               body: Center(child: CircularProgressIndicator()),
             );
           }
 
-          if (state is MovementsFailure && state.summary == null) {
-            return _ErrorView(message: state.message, onRetry: _reload);
+          if (pageState.summary == null) {
+            return _ErrorView(
+              message: pageState.errorMessage!,
+              onRetry: _reload,
+            );
           }
 
-          final summary = state is MovementsReady
-              ? state.summary
-              : (state as MovementsFailure).summary!;
-          final isSaving = state is MovementsReady && state.isSaving;
+          final summary = pageState.summary!;
+          final isSaving = pageState.isSaving;
 
           return Scaffold(
             appBar: AppBar(
@@ -285,20 +289,74 @@ class _WalletHomePageState extends State<WalletHomePage> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  if (summary.isEmpty)
-                    const _EmptyMovements()
-                  else
-                    for (final movement in summary.movements) ...[
-                      MovementTile(
-                        movement: movement,
-                        hideAmount: hideBalance,
-                        onEdit: () => _editMovement(movement),
-                        onDelete: () => context.read<MovementsBloc>().add(
-                          MovementRemoved(movement.id),
+                  BlocSelector<MovementsBloc, MovementsState, MovementFilter>(
+                    selector: (state) => switch (state) {
+                      MovementsReady(:final filter) => filter,
+                      MovementsFailure(:final filter) => filter,
+                      _ => MovementFilter.all,
+                    },
+                    builder: (context, filter) =>
+                        SegmentedButton<MovementFilter>(
+                          key: const Key('movement-filter-control'),
+                          segments: const [
+                            ButtonSegment(
+                              value: MovementFilter.all,
+                              label: Text('Todos'),
+                            ),
+                            ButtonSegment(
+                              value: MovementFilter.income,
+                              label: Text('Ingresos'),
+                            ),
+                            ButtonSegment(
+                              value: MovementFilter.expense,
+                              label: Text('Egresos'),
+                            ),
+                          ],
+                          selected: {filter},
+                          onSelectionChanged: (selection) {
+                            context.read<MovementsBloc>().add(
+                              MovementsFilterChanged(selection.first),
+                            );
+                          },
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  BlocSelector<
+                    MovementsBloc,
+                    MovementsState,
+                    _MovementSelection
+                  >(
+                    selector: _MovementSelection.fromState,
+                    builder: (context, selection) {
+                      if (selection.movements.isEmpty) {
+                        return _EmptyMovements(
+                          message: switch (selection.filter) {
+                            MovementFilter.all =>
+                              'Todavía no registraste movimientos.',
+                            MovementFilter.income =>
+                              'No hay ingresos para mostrar.',
+                            MovementFilter.expense =>
+                              'No hay egresos para mostrar.',
+                          },
+                        );
+                      }
+                      return Column(
+                        children: [
+                          for (final movement in selection.movements) ...[
+                            MovementTile(
+                              movement: movement,
+                              hideAmount: hideBalance,
+                              onEdit: () => _editMovement(movement),
+                              onDelete: () => context.read<MovementsBloc>().add(
+                                MovementRemoved(movement.id),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
                   const SizedBox(height: 12),
                   FirebaseStatusCard(status: widget.firebaseStatus),
                   const SizedBox(height: 16),
@@ -318,6 +376,54 @@ class _WalletHomePageState extends State<WalletHomePage> {
       ),
     );
   }
+}
+
+class _WalletPageSelection extends Equatable {
+  const _WalletPageSelection({
+    this.summary,
+    this.errorMessage,
+    this.isLoading = false,
+    this.isSaving = false,
+  });
+
+  factory _WalletPageSelection.fromState(MovementsState state) =>
+      switch (state) {
+        MovementsInitial() ||
+        MovementsLoading() => const _WalletPageSelection(isLoading: true),
+        MovementsReady(:final summary, :final isSaving) => _WalletPageSelection(
+          summary: summary,
+          isSaving: isSaving,
+        ),
+        MovementsFailure(:final summary, :final message) =>
+          _WalletPageSelection(summary: summary, errorMessage: message),
+      };
+
+  final WalletSummary? summary;
+  final String? errorMessage;
+  final bool isLoading;
+  final bool isSaving;
+
+  @override
+  List<Object?> get props => [summary, errorMessage, isLoading, isSaving];
+}
+
+class _MovementSelection extends Equatable {
+  const _MovementSelection(this.filter, this.movements);
+
+  factory _MovementSelection.fromState(MovementsState state) => switch (state) {
+    MovementsReady(:final filter, :final visibleMovements) =>
+      _MovementSelection(filter, visibleMovements),
+    MovementsFailure(:final filter, :final visibleMovements) =>
+      _MovementSelection(filter, visibleMovements),
+    MovementsInitial() ||
+    MovementsLoading() => const _MovementSelection(MovementFilter.all, []),
+  };
+
+  final MovementFilter filter;
+  final List<Movement> movements;
+
+  @override
+  List<Object?> get props => [filter, movements];
 }
 
 class _EditMovementDialog extends StatefulWidget {
@@ -541,7 +647,9 @@ class _ErrorView extends StatelessWidget {
 }
 
 class _EmptyMovements extends StatelessWidget {
-  const _EmptyMovements();
+  const _EmptyMovements({required this.message});
+
+  final String message;
 
   @override
   Widget build(BuildContext context) {
@@ -556,7 +664,7 @@ class _EmptyMovements extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 12),
-            const Text('Todavía no registraste movimientos.'),
+            Text(message),
           ],
         ),
       ),
