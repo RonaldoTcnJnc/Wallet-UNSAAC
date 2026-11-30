@@ -246,7 +246,7 @@ void main() {
 
     expect(
       find.text('No se pudo cargar el resumen de la billetera.'),
-      findsNWidgets(2),
+      findsOneWidget,
     );
     expect(
       find.text('Revisa la conexión y vuelve a intentarlo.'),

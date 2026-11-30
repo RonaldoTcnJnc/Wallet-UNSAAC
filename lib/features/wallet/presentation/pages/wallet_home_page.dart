@@ -5,6 +5,9 @@ import 'package:wallet_unsaac/core/config/firebase_status.dart';
 import 'package:wallet_unsaac/core/privacy/privacy_cubit.dart';
 import 'package:wallet_unsaac/core/theme/theme_cubit.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
+import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_event.dart';
+import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_state.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_bloc.dart';
@@ -177,11 +180,61 @@ class _WalletHomePageState extends State<WalletHomePage> {
                   tooltip: 'Más opciones',
                   onSelected: (value) {
                     if (value == 'clear') _clearMovements();
+                    if (value == 'profile') {
+                      showDialog<void>(
+                        context: context,
+                        builder: (dialogContext) {
+                          final bloc = context.read<AuthBloc>();
+                          final authState = bloc.state;
+                          final name = authState is AuthAuthenticated
+                              ? authState.user.displayName ?? ''
+                              : '';
+                          final controller = TextEditingController(text: name);
+                          return AlertDialog(
+                            title: const Text('Nombre visible'),
+                            content: TextField(
+                              controller: controller,
+                              decoration: const InputDecoration(
+                                labelText: 'Nombre',
+                              ),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(dialogContext),
+                                child: const Text('Cancelar'),
+                              ),
+                              FilledButton(
+                                onPressed: () {
+                                  bloc.add(
+                                    AuthUpdateDisplayNameRequested(
+                                      controller.text,
+                                    ),
+                                  );
+                                  Navigator.pop(dialogContext);
+                                },
+                                child: const Text('Guardar'),
+                              ),
+                            ],
+                          );
+                        },
+                      );
+                    }
+                    if (value == 'logout') {
+                      context.read<AuthBloc>().add(const AuthLogoutRequested());
+                    }
                   },
                   itemBuilder: (context) => const [
                     PopupMenuItem(
+                      value: 'profile',
+                      child: Text('Editar nombre'),
+                    ),
+                    PopupMenuItem(
                       value: 'clear',
                       child: Text('Vaciar historial'),
+                    ),
+                    PopupMenuItem(
+                      value: 'logout',
+                      child: Text('Cerrar sesión'),
                     ),
                   ],
                 ),
@@ -198,11 +251,32 @@ class _WalletHomePageState extends State<WalletHomePage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                 children: [
-                  Text(
-                    'Hola, estudiante UNSAAC',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                  BlocBuilder<AuthBloc, AuthState>(
+                    builder: (context, authState) {
+                      final user = authState is AuthAuthenticated
+                          ? authState.user
+                          : null;
+                      final name = user?.displayName?.trim().isNotEmpty == true
+                          ? user!.displayName!.trim()
+                          : user?.email.split('@').first ?? 'Estudiante';
+                      final initial = name.isNotEmpty
+                          ? name.substring(0, 1).toUpperCase()
+                          : 'E';
+                      return Row(
+                        children: [
+                          CircleAvatar(child: Text(initial)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Hola, $name',
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 4),
                   Text(

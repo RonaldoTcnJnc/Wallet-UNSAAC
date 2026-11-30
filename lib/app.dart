@@ -6,11 +6,17 @@ import 'package:wallet_unsaac/core/theme/app_theme.dart';
 import 'package:wallet_unsaac/core/theme/theme_cubit.dart';
 import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
+import 'package:wallet_unsaac/features/auth/data/repositories/firebase_auth_repository.dart';
+import 'package:wallet_unsaac/features/auth/data/repositories/in_memory_auth_repository.dart';
+import 'package:wallet_unsaac/features/auth/domain/repositories/auth_repository.dart';
+import 'package:wallet_unsaac/features/auth/presentation/auth_gate.dart';
+import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_event.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_event.dart';
-import 'package:wallet_unsaac/features/wallet/presentation/pages/wallet_home_page.dart';
+import 'package:wallet_unsaac/features/auth/domain/entities/auth_user.dart';
 
 /// Raíz de la aplicación.
 ///
@@ -29,12 +35,14 @@ class WalletApp extends StatelessWidget {
     required this.themePreferences,
     required this.initialThemeMode,
     this.walletRepository,
+    this.authRepository,
   });
 
   final FirebaseStatus firebaseStatus;
   final ThemePreferences themePreferences;
   final ThemeMode initialThemeMode;
   final WalletRepository? walletRepository;
+  final AuthRepository? authRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +50,19 @@ class WalletApp extends StatelessWidget {
       providers: [
         RepositoryProvider<WalletRepository>(
           create: (_) => walletRepository ?? InMemoryWalletRepository(),
+        ),
+        RepositoryProvider<AuthRepository>(
+          create: (_) =>
+              authRepository ??
+              (firebaseStatus.isReady
+                  ? FirebaseAuthRepository()
+                  : InMemoryAuthRepository(
+                      initialUser: const AuthUser(
+                        uid: 'demo-user',
+                        email: 'demo@unsaac.edu.pe',
+                        displayName: 'Estudiante UNSAAC',
+                      ),
+                    )),
         ),
       ],
       child: MultiBlocProvider(
@@ -59,6 +80,12 @@ class WalletApp extends StatelessWidget {
                 MovementsBloc(context.read<WalletRepository>())
                   ..add(const MovementsStarted()),
           ),
+          BlocProvider(
+            lazy: false,
+            create: (context) =>
+                AuthBloc(repository: context.read<AuthRepository>())
+                  ..add(const AuthStarted()),
+          ),
         ],
         child: BlocBuilder<ThemeCubit, ThemeState>(
           builder: (context, themeState) {
@@ -68,7 +95,7 @@ class WalletApp extends StatelessWidget {
               theme: AppTheme.light(seedColor: themeState.seedColor),
               darkTheme: AppTheme.dark(seedColor: themeState.seedColor),
               themeMode: themeState.mode,
-              home: WalletHomePage(firebaseStatus: firebaseStatus),
+              home: AuthGate(firebaseStatus: firebaseStatus),
             );
           },
         ),
