@@ -265,4 +265,36 @@ void main() {
 
     expect(app.router.routeInformationProvider.value.uri.path, '/login');
   });
+
+  testWidgets('settings navega a una sección válida', (tester) async {
+    final app = await _pumpNavigationApp(
+      tester,
+      initialUser: const AuthUser(uid: 'uid-test', email: 'test@unsaac.edu.pe'),
+    );
+
+    app.router.go('/settings/theme');
+    await tester.pumpAndSettle();
+
+    expect(
+      app.router.routeInformationProvider.value.uri.path,
+      '/settings/theme',
+    );
+    expect(find.text('Tema'), findsWidgets);
+  });
+
+  testWidgets('settings rechaza una sección inválida', (tester) async {
+    final app = await _pumpNavigationApp(
+      tester,
+      initialUser: const AuthUser(uid: 'uid-test', email: 'test@unsaac.edu.pe'),
+    );
+
+    app.router.go('/settings/seccion-inexistente');
+    await tester.pumpAndSettle();
+
+    expect(
+      app.router.routeInformationProvider.value.uri.path,
+      '/settings/seccion-inexistente',
+    );
+    expect(find.text('Sección de ajustes no válida.'), findsOneWidget);
+  });
 }

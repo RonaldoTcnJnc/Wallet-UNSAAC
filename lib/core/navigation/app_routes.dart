@@ -5,6 +5,11 @@ abstract final class AppRoutes {
   static const home = AppRoute('/home', 'home');
   static const profile = AppRoute('/profile', 'profile');
   static const movementDetail = AppRoute('/movement/:id', 'movementDetail');
+  static const settings = AppRoute('/settings', 'settings');
+  static const settingsSection = AppRoute(
+    '/settings/:section',
+    'settingsSection',
+  );
 }
 
 class AppRoute {

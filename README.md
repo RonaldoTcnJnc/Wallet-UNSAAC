@@ -18,7 +18,7 @@ de sesión. `StatefulNavigationShell` conserva las ramas de billetera y perfil,
 mientras el detalle utiliza `/movement/:id`.
 
 - Rutas públicas: `/splash`, `/login`, `/register`.
-- Rutas privadas: `/home`, `/profile`, `/movement/:id`.
+- Rutas privadas: `/home`, `/profile`, `/settings/:section`, `/movement/:id`.
 - Página de error para rutas inexistentes.
 - Cierre de sesión protegido por el redirect.
 - Cinco pruebas de navegación con repositorio falso.
@@ -55,11 +55,11 @@ Las evidencias de la Sesión 4 se encuentran en `../Sesion4/Evidencias/`:
 
 ## Navegación y matriz de accesos
 
-| Estado | `/login` | `/register` | `/home` | `/profile` | `/movement/:id` | Ruta inválida |
-|---|---|---|---|---|---|---|
-| Sin sesión | Permitido | Permitido | `/login` | `/login` | `/login` | Error |
-| Con sesión | `/home` | `/home` | Permitido | Permitido | Permitido | Error |
-| Sesión expirada | `/login` | `/login` | `/login` | `/login` | `/login` | Error |
+| Estado | `/login` | `/register` | `/home` | `/profile` | `/settings/:section` | `/movement/:id` | Ruta inválida |
+|---|---|---|---|---|---|---|---|
+| Sin sesión | Permitido | Permitido | `/login` | `/login` | `/login` | `/login` | Error |
+| Con sesión | `/home` | `/home` | Permitido | Permitido | Permitido | Permitido | Error |
+| Sesión expirada | `/login` | `/login` | `/login` | `/login` | `/login` | `/login` | Error |
 
 `GoRouterRefreshStream` convierte el stream de `AuthBloc` en `Listenable`. El
 redirect se ejecuta ante cambios de autenticación y evita ciclos entre rutas
@@ -93,6 +93,22 @@ regresa a `/login`.
 - El redirect responde al estado reactivo; no navega manualmente desde el perfil.
 - Firebase administra el token. La aplicación no lo guarda en
   `SharedPreferences`, estados, logs ni archivos locales`.
+
+### Reto 3: ajustes con parámetros
+
+El shell conserva una tercera rama protegida llamada **Ajustes**. La ruta base
+`/settings` permite elegir tema, privacidad o cuenta. Las subrutas utilizan
+`/settings/:section` y `goNamed` con `pathParameters`.
+
+Secciones válidas:
+
+- `theme`: apariencia de la aplicación.
+- `privacy`: control de visualización del saldo.
+- `account`: identidad y sesión del usuario.
+
+El parámetro se valida dentro de `SettingsPage`. Una sección inválida muestra
+un estado controlado sin rutas internas ni StackTrace. `StatefulNavigationShell`
+conserva el estado de Billetera, Perfil y Ajustes al cambiar de rama.
 
 ## Requisitos
 

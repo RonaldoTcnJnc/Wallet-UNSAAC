@@ -11,6 +11,7 @@ import '../../features/wallet/presentation/pages/movement_detail_page.dart';
 import '../../features/wallet/presentation/pages/route_error_page.dart';
 import '../../features/wallet/presentation/pages/shell_scaffold.dart';
 import '../../features/wallet/presentation/pages/wallet_home_page.dart';
+import '../../features/wallet/presentation/pages/settings_page.dart';
 import 'app_routes.dart';
 import 'go_router_refresh_stream.dart';
 
@@ -70,6 +71,24 @@ class AppRouter {
                   path: AppRoutes.profile.path,
                   name: AppRoutes.profile.name,
                   builder: (context, state) => const ProfilePage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppRoutes.settings.path,
+                  name: AppRoutes.settings.name,
+                  builder: (context, state) => const SettingsPage(),
+                  routes: [
+                    GoRoute(
+                      path: ':section',
+                      name: AppRoutes.settingsSection.name,
+                      builder: (context, state) => SettingsPage(
+                        section: state.pathParameters['section'],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
