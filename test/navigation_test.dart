@@ -14,6 +14,7 @@ import 'package:wallet_unsaac/features/auth/domain/entities/auth_user.dart';
 import 'package:wallet_unsaac/features/auth/domain/repositories/auth_repository.dart';
 import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_event.dart';
+import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_state.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_bloc.dart';
@@ -84,7 +85,9 @@ class _FakeAuthRepository implements AuthRepository {
   void dispose() => _controller.close();
 }
 
-Future<({GoRouter router, _FakeAuthRepository authRepository})>
+Future<
+  ({GoRouter router, _FakeAuthRepository authRepository, AuthBloc authBloc})
+>
 _pumpNavigationApp(WidgetTester tester, {AuthUser? initialUser}) async {
   final authRepository = _FakeAuthRepository(initialUser: initialUser);
   final authBloc = AuthBloc(repository: authRepository)
@@ -138,7 +141,11 @@ _pumpNavigationApp(WidgetTester tester, {AuthUser? initialUser}) async {
     authBloc.close();
     authRepository.dispose();
   });
-  return (router: appRouter.router, authRepository: authRepository);
+  return (
+    router: appRouter.router,
+    authRepository: authRepository,
+    authBloc: authBloc,
+  );
 }
 
 void main() {
@@ -232,5 +239,30 @@ void main() {
       authenticatedApp.router.routeInformationProvider.value.uri.path,
       '/login',
     );
+  });
+
+  testWidgets('sesión expirada desde perfil redirige con mensaje', (
+    tester,
+  ) async {
+    final app = await _pumpNavigationApp(
+      tester,
+      initialUser: const AuthUser(uid: 'uid-test', email: 'test@unsaac.edu.pe'),
+    );
+
+    app.router.go('/profile');
+    await tester.pumpAndSettle();
+
+    app.authBloc.add(const AuthSessionExpired());
+    await tester.pumpAndSettle();
+
+    expect(app.authBloc.state, isA<AuthUnauthenticated>());
+    final expiredState = app.authBloc.state as AuthUnauthenticated;
+    expect(expiredState.expired, isTrue);
+    expect(expiredState.message, 'Tu sesión expiró. Vuelve a iniciar sesión.');
+
+    app.authRepository.emit(null);
+    await tester.pumpAndSettle();
+
+    expect(app.router.routeInformationProvider.value.uri.path, '/login');
   });
 }

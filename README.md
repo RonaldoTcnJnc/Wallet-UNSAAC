@@ -81,6 +81,19 @@ el destino a `/movement/tx-001`.
 - Web prueba el mismo destino por `/movement/tx-001`; el esquema Android no
   reemplaza rutas HTTPS o dominios reales si se publica fuera de Android.
 
+### Reto 2: sesión expirada
+
+Cuando `authStateChanges()` emite `null` mientras la navegación está en `/profile`
+o en otra ruta privada, `GoRouterRefreshStream` notifica al router y el redirect
+regresa a `/login`.
+
+- Cierre voluntario: muestra «Sesión cerrada» y no activa `expired`.
+- Sesión expirada: muestra «Tu sesión expiró. Vuelve a iniciar sesión» y ofrece
+  la acción «Volver a iniciar sesión».
+- El redirect responde al estado reactivo; no navega manualmente desde el perfil.
+- Firebase administra el token. La aplicación no lo guarda en
+  `SharedPreferences`, estados, logs ni archivos locales`.
+
 ## Requisitos
 
 - Flutter 3.47.8 o superior (canal estable) y Dart 3.13.7 o superior.
