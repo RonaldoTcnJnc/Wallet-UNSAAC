@@ -29,6 +29,10 @@ class _FailingWalletRepository implements WalletRepository {
       throw Exception('delete failed');
 
   @override
+  Future<WalletSummary> softDelete(String movementId) async =>
+      throw Exception('delete failed');
+
+  @override
   Future<WalletSummary> clearMovements() async =>
       throw Exception('clear failed');
 
@@ -284,6 +288,24 @@ void main() {
     verify: (bloc) {
       final summary = (bloc.state as MovementsReady).summary;
       expect(summary.movements, hasLength(1));
+      expect(summary.balance, 500);
+    },
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'elimina lógicamente un movimiento y lo oculta del resumen',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) => bloc.add(const MovementSoftDeleted('expense-1')),
+    expect: () => [isA<MovementsReady>()],
+    verify: (bloc) {
+      final summary = (bloc.state as MovementsReady).summary;
+      expect(summary.movements.map((movement) => movement.id), ['income-1']);
       expect(summary.balance, 500);
     },
   );

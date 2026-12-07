@@ -22,6 +22,7 @@ void main() {
       'amount': 1200.0,
       'type': 'income',
       'date': Timestamp.fromDate(DateTime.utc(2026, 11, 2)),
+      'deletedAt': null,
     });
     expect(map.containsKey('id'), isFalse);
   });
@@ -42,6 +43,28 @@ void main() {
     expect(movement.amount, 1200);
     expect(movement.type, MovementType.income);
     expect(movement.date.toUtc(), DateTime.utc(2026, 11, 2));
+    expect(movement.deletedAt, isNull);
+  });
+
+  test('convierte deletedAt entre DateTime y Timestamp', () {
+    final deletedAt = DateTime.utc(2026, 11, 12, 10);
+    final movement = Movement(
+      id: 'tx-deleted',
+      title: 'Almuerzo',
+      category: 'Comida',
+      amount: 15,
+      type: MovementType.expense,
+      date: DateTime.utc(2026, 11, 11),
+      deletedAt: deletedAt,
+    );
+
+    final map = MovementFirestoreMapper.toMap(movement);
+    final restored = MovementFirestoreMapper.fromMap('tx-deleted', map);
+
+    expect(map['deletedAt'], Timestamp.fromDate(deletedAt));
+    expect(MovementFirestoreMapper.isActive(map), isFalse);
+    expect(restored.id, 'tx-deleted');
+    expect(restored.deletedAt?.toUtc(), deletedAt);
   });
 
   test('tolera campos faltantes con valores seguros', () {
@@ -53,5 +76,8 @@ void main() {
     expect(movement.amount, 0);
     expect(movement.type, MovementType.expense);
     expect(movement.date, DateTime.fromMillisecondsSinceEpoch(0, isUtc: true));
+    expect(movement.deletedAt, isNull);
+    expect(MovementFirestoreMapper.isActive(const {}), isTrue);
+    expect(MovementFirestoreMapper.isActive({'deletedAt': 'invalid'}), isFalse);
   });
 }

@@ -48,6 +48,23 @@ class InMemoryWalletRepository implements WalletRepository {
   }
 
   @override
+  Future<WalletSummary> softDelete(String movementId) async {
+    await _simulateNetwork();
+    final index = _movements.indexWhere(
+      (movement) => movement.id == movementId,
+    );
+    if (index < 0) {
+      throw StateError('No existe el movimiento "$movementId".');
+    }
+
+    final movement = _movements[index];
+    if (movement.deletedAt != null) return _snapshot();
+
+    _movements[index] = movement.copyWith(deletedAt: DateTime.now());
+    return _publishSnapshot();
+  }
+
+  @override
   Future<WalletSummary> clearMovements() async {
     await _simulateNetwork();
     _movements.clear();
@@ -59,7 +76,9 @@ class InMemoryWalletRepository implements WalletRepository {
     await _simulateNetwork();
     final index = _movements.indexWhere((item) => item.id == movement.id);
     if (index >= 0) {
-      _movements[index] = movement;
+      _movements[index] = movement.copyWith(
+        deletedAt: movement.deletedAt ?? _movements[index].deletedAt,
+      );
     }
     return _publishSnapshot();
   }
@@ -80,11 +99,16 @@ class InMemoryWalletRepository implements WalletRepository {
       });
 
   WalletSummary _snapshot([MonthRange? range]) {
+    final activeMovements = _movements.where(
+      (movement) => movement.deletedAt == null,
+    );
     if (range == null) {
-      return WalletSummary(movements: List<Movement>.unmodifiable(_movements));
+      return WalletSummary(
+        movements: List<Movement>.unmodifiable(activeMovements),
+      );
     }
 
-    final movements = _movements.where((movement) {
+    final movements = activeMovements.where((movement) {
       return range.contains(movement.date);
     }).toList()..sort((a, b) => b.date.compareTo(a.date));
     return WalletSummary(movements: List<Movement>.unmodifiable(movements));

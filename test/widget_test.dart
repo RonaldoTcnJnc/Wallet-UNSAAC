@@ -66,6 +66,9 @@ class _FailingAddWalletRepository implements WalletRepository {
   Future<WalletSummary> removeMovement(String movementId) async => summary;
 
   @override
+  Future<WalletSummary> softDelete(String movementId) async => summary;
+
+  @override
   Future<WalletSummary> clearMovements() async =>
       const WalletSummary(movements: []);
 

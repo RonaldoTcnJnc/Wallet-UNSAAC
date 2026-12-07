@@ -21,6 +21,13 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
         'No se pudo eliminar el movimiento.',
       ),
     );
+    on<MovementSoftDeleted>(
+      (event, emit) => _execute(
+        emit,
+        () => _repository.softDelete(event.movementId),
+        'No se pudo eliminar el movimiento.',
+      ),
+    );
     on<MovementsCleared>(
       (event, emit) => _execute(
         emit,

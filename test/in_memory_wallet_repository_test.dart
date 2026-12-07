@@ -36,6 +36,32 @@ void main() {
     await updates.cancel();
   });
 
+  test('softDelete oculta el movimiento sin perder su identificador', () async {
+    final repository = InMemoryWalletRepository(
+      latency: Duration.zero,
+      movements: [
+        _movement('to-delete', DateTime(2026, 11, 1)),
+        _movement('keep', DateTime(2026, 11, 2)),
+      ],
+    );
+    final updates = StreamIterator(repository.watchSummary());
+
+    expect(await updates.moveNext(), isTrue);
+    expect(updates.current.movements.map((movement) => movement.id), [
+      'to-delete',
+      'keep',
+    ]);
+
+    final summary = await repository.softDelete('to-delete');
+
+    expect(summary.movements.map((movement) => movement.id), ['keep']);
+    expect(await updates.moveNext(), isTrue);
+    expect(updates.current.movements.map((movement) => movement.id), ['keep']);
+
+    await repository.softDelete('to-delete');
+    await updates.cancel();
+  });
+
   test('watchMonth incluye límites del mes y ordena descendente', () async {
     final repository = InMemoryWalletRepository(
       latency: Duration.zero,

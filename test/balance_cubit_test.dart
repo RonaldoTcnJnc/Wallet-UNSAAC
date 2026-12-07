@@ -40,6 +40,10 @@ class _FakeWalletRepository implements WalletRepository {
       summary ?? const WalletSummary(movements: []);
 
   @override
+  Future<WalletSummary> softDelete(String movementId) async =>
+      summary ?? const WalletSummary(movements: []);
+
+  @override
   Future<WalletSummary> clearMovements() async =>
       const WalletSummary(movements: []);
 

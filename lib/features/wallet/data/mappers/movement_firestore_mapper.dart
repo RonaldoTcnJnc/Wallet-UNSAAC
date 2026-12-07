@@ -20,8 +20,15 @@ abstract final class MovementFirestoreMapper {
         DateTime value => value,
         _ => DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
       },
+      deletedAt: switch (data['deletedAt']) {
+        Timestamp value => value.toDate(),
+        DateTime value => value,
+        _ => null,
+      },
     );
   }
+
+  static bool isActive(Map<String, dynamic> data) => data['deletedAt'] == null;
 
   static Map<String, dynamic> toMap(Movement movement) => {
     'title': movement.title,
@@ -29,5 +36,8 @@ abstract final class MovementFirestoreMapper {
     'amount': movement.amount,
     'type': movement.type.name,
     'date': Timestamp.fromDate(movement.date),
+    'deletedAt': movement.deletedAt == null
+        ? null
+        : Timestamp.fromDate(movement.deletedAt!),
   };
 }

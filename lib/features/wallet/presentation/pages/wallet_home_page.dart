@@ -433,7 +433,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
                               hideAmount: hideBalance,
                               onEdit: () => _editMovement(movement),
                               onDelete: () => context.read<MovementsBloc>().add(
-                                MovementRemoved(movement.id),
+                                MovementSoftDeleted(movement.id),
                               ),
                             ),
                             const SizedBox(height: 10),

@@ -39,10 +39,14 @@ class FirestoreWalletRepository implements WalletRepository {
     Iterable<QueryDocumentSnapshot<Map<String, dynamic>>> documents,
   ) => WalletSummary(
     movements: List<Movement>.unmodifiable(
-      documents.map(
-        (document) =>
-            MovementFirestoreMapper.fromMap(document.id, document.data()),
-      ),
+      documents
+          .where(
+            (document) => MovementFirestoreMapper.isActive(document.data()),
+          )
+          .map(
+            (document) =>
+                MovementFirestoreMapper.fromMap(document.id, document.data()),
+          ),
     ),
   );
 
@@ -105,6 +109,15 @@ class FirestoreWalletRepository implements WalletRepository {
   Future<WalletSummary> removeMovement(String movementId) async {
     final uid = await _requireUid();
     await _transactions(uid).doc(movementId).delete();
+    return loadSummary();
+  }
+
+  @override
+  Future<WalletSummary> softDelete(String movementId) async {
+    final uid = await _requireUid();
+    await _transactions(
+      uid,
+    ).doc(movementId).update({'deletedAt': Timestamp.now()});
     return loadSummary();
   }
 

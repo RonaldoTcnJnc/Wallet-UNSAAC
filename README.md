@@ -37,6 +37,7 @@ de `WalletRepository`, no de `cloud_firestore`.
 | `amount` | number | Mayor que 0, hasta 1 000 000 |
 | `type` | string | `income` o `expense` |
 | `date` | timestamp | Convertido desde/hacia `DateTime` por el mapper |
+| `deletedAt` | timestamp o null | Opcional; ausente o null significa activo |
 
 El ID del movimiento es el ID del documento, no un campo duplicado. El mapper
 vive en `lib/features/wallet/data/mappers/` y mantiene Firestore fuera del
@@ -45,7 +46,8 @@ estado actual y los snapshots posteriores. El repositorio en memoria implementa
 el mismo contrato para modo local y pruebas.
 
 `firestore.rules` limita lectura y escritura al UID autenticado de la ruta y
-valida los cinco campos. `firestore.indexes.json` declara el índice compuesto
+valida los campos del movimiento y el tipo permitido de `deletedAt`.
+`firestore.indexes.json` declara el índice compuesto
 por tipo ascendente y fecha descendente. El SDK de Firestore mantiene caché
 local para lecturas recientes y sincroniza cambios al recuperar conexión; la
 caché no reemplaza las reglas del servidor.
@@ -68,6 +70,21 @@ automáticamente. El índice compuesto por `type` y `date` queda declarado para
 consultas futuras que combinen ambos campos; no es necesario para `watchMonth`.
 Las pruebas cubren límites, orden, actualización del stream y cambio de año.
 
+### Reto 2: borrado lógico
+
+`WalletRepository.softDelete(movementId)` marca el movimiento con `deletedAt`
+sin borrar el documento ni cambiar su ID. La interfaz de la billetera usa este
+flujo; la operación física `removeMovement` se conserva separada. Los resúmenes
+y las consultas mensuales solo muestran movimientos activos. En memoria, la
+misma operación conserva el registro y publica el nuevo resumen en el stream.
+
+Los documentos previos que no contienen `deletedAt` se consideran activos. Para
+mantener esa compatibilidad, Firestore no filtra por `deletedAt` en la consulta:
+el repositorio lee los documentos del usuario y filtra los eliminados al
+mapearlos. Si el volumen de datos requiere filtrado en servidor, primero se debe
+completar una migración que agregue `deletedAt: null` a los documentos antiguos.
+El documento eliminado queda retenido y puede recuperarse desde Firestore.
+
 ## Funcionalidad actual
 
 - Resumen con ingresos, egresos y saldo; usa Firestore por usuario cuando está
@@ -88,7 +105,7 @@ Las pruebas cubren límites, orden, actualización del stream y cambio de año.
 | Flutter / Dart | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | Rama | `sesion-05` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 82 pruebas aprobadas |
+| `flutter test` | 85 pruebas aprobadas |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
 | `firebase_auth` | Versión compatible `^7.0.1` |

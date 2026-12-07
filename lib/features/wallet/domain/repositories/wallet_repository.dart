@@ -17,6 +17,8 @@ abstract interface class WalletRepository {
 
   Future<WalletSummary> removeMovement(String movementId);
 
+  Future<WalletSummary> softDelete(String movementId);
+
   Future<WalletSummary> clearMovements();
 
   Future<WalletSummary> updateMovement(Movement movement);
