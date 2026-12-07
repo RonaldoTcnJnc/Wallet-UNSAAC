@@ -32,6 +32,14 @@ class WalletHomePage extends StatefulWidget {
 }
 
 class _WalletHomePageState extends State<WalletHomePage> {
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _reload() async {
     final bloc = context.read<MovementsBloc>();
     bloc.add(const MovementsStarted());
@@ -111,7 +119,9 @@ class _WalletHomePageState extends State<WalletHomePage> {
 
     return BlocListener<MovementsBloc, MovementsState>(
       listenWhen: (previous, current) =>
-          current is MovementsFailure && previous != current,
+          current is MovementsFailure &&
+          (previous is! MovementsFailure ||
+              previous.message != current.message),
       listener: (context, state) {
         if (state is MovementsFailure) {
           ScaffoldMessenger.of(context)
@@ -387,36 +397,95 @@ class _WalletHomePageState extends State<WalletHomePage> {
                     ],
                   ),
                   const SizedBox(height: 4),
+                  BlocSelector<MovementsBloc, MovementsState, String>(
+                    selector: (state) => switch (state) {
+                      MovementsReady(:final query) => query,
+                      MovementsFailure(:final query) => query,
+                      _ => '',
+                    },
+                    builder: (context, query) => TextField(
+                      key: const Key('movement-search-field'),
+                      controller: _searchController,
+                      onChanged: (value) => context.read<MovementsBloc>().add(
+                        MovementsSearchChanged(value),
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Buscar por título o categoría',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: query.isEmpty
+                            ? null
+                            : IconButton(
+                                key: const Key('movement-search-clear'),
+                                tooltip: 'Limpiar búsqueda',
+                                onPressed: () {
+                                  _searchController.clear();
+                                  context.read<MovementsBloc>().add(
+                                    const MovementsSearchChanged(''),
+                                  );
+                                },
+                                icon: const Icon(Icons.clear),
+                              ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   BlocSelector<MovementsBloc, MovementsState, MovementFilter>(
                     selector: (state) => switch (state) {
                       MovementsReady(:final filter) => filter,
                       MovementsFailure(:final filter) => filter,
                       _ => MovementFilter.all,
                     },
-                    builder: (context, filter) =>
-                        SegmentedButton<MovementFilter>(
-                          key: const Key('movement-filter-control'),
-                          segments: const [
-                            ButtonSegment(
-                              value: MovementFilter.all,
-                              label: Text('Todos'),
-                            ),
-                            ButtonSegment(
-                              value: MovementFilter.income,
-                              label: Text('Ingresos'),
-                            ),
-                            ButtonSegment(
-                              value: MovementFilter.expense,
-                              label: Text('Egresos'),
-                            ),
-                          ],
-                          selected: {filter},
-                          onSelectionChanged: (selection) {
-                            context.read<MovementsBloc>().add(
-                              MovementsFilterChanged(selection.first),
-                            );
+                    builder: (context, filter) => Wrap(
+                      key: const Key('movement-filter-control'),
+                      spacing: 8,
+                      children: [
+                        ChoiceChip(
+                          key: const Key('movement-filter-all'),
+                          label: const Text('Todos'),
+                          selected: filter == MovementFilter.all,
+                          onSelected: (selected) {
+                            if (selected) {
+                              context.read<MovementsBloc>().add(
+                                const MovementsFilterChanged(
+                                  MovementFilter.all,
+                                ),
+                              );
+                            }
                           },
                         ),
+                        ChoiceChip(
+                          key: const Key('movement-filter-income'),
+                          label: const Text('Ingresos'),
+                          selected: filter == MovementFilter.income,
+                          onSelected: (selected) {
+                            if (selected) {
+                              context.read<MovementsBloc>().add(
+                                const MovementsFilterChanged(
+                                  MovementFilter.income,
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                        ChoiceChip(
+                          key: const Key('movement-filter-expense'),
+                          label: const Text('Egresos'),
+                          selected: filter == MovementFilter.expense,
+                          onSelected: (selected) {
+                            if (selected) {
+                              context.read<MovementsBloc>().add(
+                                const MovementsFilterChanged(
+                                  MovementFilter.expense,
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 8),
                   BlocSelector<
@@ -428,14 +497,17 @@ class _WalletHomePageState extends State<WalletHomePage> {
                     builder: (context, selection) {
                       if (selection.movements.isEmpty) {
                         return _EmptyMovements(
-                          message: switch (selection.filter) {
-                            MovementFilter.all =>
-                              'Todavía no registraste movimientos.',
-                            MovementFilter.income =>
-                              'No hay ingresos para mostrar.',
-                            MovementFilter.expense =>
-                              'No hay egresos para mostrar.',
-                          },
+                          message: selection.query.trim().isNotEmpty
+                              ? 'No hay movimientos que coincidan con '
+                                    '"${selection.query.trim()}".'
+                              : switch (selection.filter) {
+                                  MovementFilter.all =>
+                                    'Todavía no registraste movimientos.',
+                                  MovementFilter.income =>
+                                    'No hay ingresos para mostrar.',
+                                  MovementFilter.expense =>
+                                    'No hay egresos para mostrar.',
+                                },
                         );
                       }
                       return Column(
@@ -522,22 +594,23 @@ class _WalletPageSelection extends Equatable {
 }
 
 class _MovementSelection extends Equatable {
-  const _MovementSelection(this.filter, this.movements);
+  const _MovementSelection(this.filter, this.query, this.movements);
 
   factory _MovementSelection.fromState(MovementsState state) => switch (state) {
     MovementsReady(:final filter, :final visibleMovements) =>
-      _MovementSelection(filter, visibleMovements),
+      _MovementSelection(filter, state.query, visibleMovements),
     MovementsFailure(:final filter, :final visibleMovements) =>
-      _MovementSelection(filter, visibleMovements),
+      _MovementSelection(filter, state.query, visibleMovements),
     MovementsInitial() ||
-    MovementsLoading() => const _MovementSelection(MovementFilter.all, []),
+    MovementsLoading() => const _MovementSelection(MovementFilter.all, '', []),
   };
 
   final MovementFilter filter;
+  final String query;
   final List<Movement> movements;
 
   @override
-  List<Object?> get props => [filter, movements];
+  List<Object?> get props => [filter, query, movements];
 }
 
 class _EditMovementDialog extends StatefulWidget {

@@ -209,6 +209,107 @@ void main() {
   );
 
   blocTest<MovementsBloc, MovementsState>(
+    'busca coincidencias en el título sin distinguir mayúsculas',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) => bloc.add(const MovementsSearchChanged('  bEcA  ')),
+    expect: () => [
+      isA<MovementsReady>().having((state) => state.query, 'query', '  bEcA  '),
+    ],
+    verify: (bloc) {
+      final state = bloc.state as MovementsReady;
+      expect(state.visibleMovements.map((movement) => movement.id), [
+        'income-1',
+      ]);
+      expect(state.summary.movements, initialMovements);
+      expect(state.summary.balance, 400);
+    },
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'busca coincidencias en la categoría',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) => bloc.add(const MovementsSearchChanged('estudios')),
+    expect: () => [isA<MovementsReady>()],
+    verify: (bloc) {
+      final state = bloc.state as MovementsReady;
+      expect(state.visibleMovements.map((movement) => movement.id), [
+        'income-1',
+        'expense-1',
+      ]);
+      expect(state.summary.balance, 400);
+    },
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'combina el tipo con la búsqueda y restablece los resultados al limpiar',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(
+      WalletSummary(movements: initialMovements),
+      filter: MovementFilter.expense,
+    ),
+    act: (bloc) async {
+      bloc.add(const MovementsSearchChanged('estudios'));
+      await bloc.stream.firstWhere(
+        (state) => state is MovementsReady && state.query == 'estudios',
+      );
+      bloc.add(const MovementsSearchChanged(''));
+      await bloc.stream.firstWhere(
+        (state) => state is MovementsReady && state.query.isEmpty,
+      );
+    },
+    expect: () => [
+      isA<MovementsReady>().having((state) => state.query, 'query', 'estudios'),
+      isA<MovementsReady>().having((state) => state.query, 'query', ''),
+    ],
+    verify: (bloc) {
+      final state = bloc.state as MovementsReady;
+      expect(state.visibleMovements.map((movement) => movement.id), [
+        'expense-1',
+      ]);
+      expect(state.summary.movements, initialMovements);
+      expect(state.summary.balance, 400);
+    },
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'mantiene el resumen ante una búsqueda sin coincidencias',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: initialMovements,
+      ),
+    ),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) =>
+        bloc.add(const MovementsSearchChanged('categoría inexistente')),
+    expect: () => [isA<MovementsReady>()],
+    verify: (bloc) {
+      final state = bloc.state as MovementsReady;
+      expect(state.visibleMovements, isEmpty);
+      expect(state.query, 'categoría inexistente');
+      expect(state.summary.movements, initialMovements);
+      expect(state.summary.balance, 400);
+    },
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
     'conserva el filtro al agregar un movimiento',
     build: () => MovementsBloc(
       InMemoryWalletRepository(

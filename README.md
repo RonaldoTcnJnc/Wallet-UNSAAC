@@ -118,6 +118,15 @@ emite un error; no reemplaza el resto del resumen, que puede haber cambiado
 mientras la escritura estaba pendiente. Las pruebas usan un repositorio
 controlado y no demuestran una escritura remota en Firestore.
 
+### Sesión 6: Reto 2, búsqueda y filtro
+
+La búsqueda combina título y categoría, ignora mayúsculas y espacios al inicio
+o al final, y se aplica localmente sobre los movimientos del resumen. Los
+`ChoiceChip` de todos, ingresos y egresos se combinan con el texto buscado. Un
+resultado sin coincidencias tiene su propio mensaje y limpiar la búsqueda
+conserva el filtro de tipo. Esta operación local no requiere un índice de
+Firestore; no se añadió una consulta remota.
+
 ## Funcionalidad actual
 
 - Resumen con ingresos, egresos y saldo; usa Firestore por usuario cuando está
@@ -125,7 +134,7 @@ controlado y no demuestran una escritura remota en Firestore.
 - Alta, edición, eliminación y limpieza mediante `MovementsBloc`.
 - Indicador inline de guardado/sincronización sin ocultar la billetera.
 - SnackBar de error con reintento y conservación del contexto anterior.
-- Filtros de todos, ingresos y egresos sin modificar el saldo.
+- Búsqueda y filtros de todos, ingresos y egresos sin modificar el saldo.
 - Tema claro, oscuro o del sistema persistido entre ejecuciones.
 - Acceso, registro, recuperación, perfil y cierre de sesión.
 - Firebase Core inicializado en Android y Web.
@@ -138,7 +147,7 @@ controlado y no demuestran una escritura remota en Firestore.
 | Flutter / Dart | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | Rama | `sesion-06` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 91 pruebas aprobadas |
+| `flutter test` | 96 pruebas aprobadas |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
 | `firebase_auth` | Versión compatible `^7.0.1` |

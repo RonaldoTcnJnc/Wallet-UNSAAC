@@ -64,3 +64,12 @@ final class MovementsFilterChanged extends MovementsEvent {
   @override
   List<Object?> get props => [filter];
 }
+
+final class MovementsSearchChanged extends MovementsEvent {
+  const MovementsSearchChanged(this.query);
+
+  final String query;
+
+  @override
+  List<Object?> get props => [query];
+}

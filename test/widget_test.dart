@@ -236,6 +236,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('No se pudo guardar el movimiento.'), findsOneWidget);
+      expect(find.text('S/ 500.00'), findsNWidgets(2));
       await tester.dragUntilVisible(
         find.text('Beca conservada'),
         find.byType(ListView),
@@ -243,7 +244,6 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Beca conservada'), findsOneWidget);
-      expect(find.text('S/ 500.00'), findsNWidgets(2));
       expect(find.text('Reintentar'), findsOneWidget);
       expect(repository.loadCalls, 1);
 
@@ -328,4 +328,89 @@ void main() {
     expect(find.text('Sueldo de prácticas'), findsOneWidget);
     expect(find.text('Pensión universitaria'), findsNothing);
   });
+
+  testWidgets(
+    'busca por categoría, combina el tipo y presenta vacío con opción de limpiar',
+    (tester) async {
+      await tester.pumpWidget(_createApp());
+      await tester.pumpAndSettle();
+
+      final listView = find.byType(ListView);
+      final filterControl = find.byKey(const Key('movement-filter-control'));
+      final searchField = find.byKey(const Key('movement-search-field'));
+      await tester.dragUntilVisible(
+        filterControl,
+        listView,
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: filterControl, matching: find.text('Egresos')),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.dragUntilVisible(
+        searchField,
+        listView,
+        const Offset(0, 250),
+      );
+      await tester.enterText(searchField, 'transporte');
+      await tester.pumpAndSettle();
+      await tester.dragUntilVisible(
+        find.text('Pasajes al campus'),
+        listView,
+        const Offset(0, -300),
+      );
+      expect(find.text('Pasajes al campus'), findsOneWidget);
+      expect(find.text('Sueldo de prácticas'), findsNothing);
+
+      await tester.dragUntilVisible(
+        searchField,
+        listView,
+        const Offset(0, 250),
+      );
+      await tester.enterText(searchField, 'sin-coincidencias');
+      await tester.pumpAndSettle();
+      final emptyMessage = find.text(
+        'No hay movimientos que coincidan con "sin-coincidencias".',
+      );
+      await tester.dragUntilVisible(
+        emptyMessage,
+        listView,
+        const Offset(0, -300),
+      );
+      expect(emptyMessage, findsOneWidget);
+
+      await tester.dragUntilVisible(
+        find.byKey(const Key('movement-search-clear')),
+        listView,
+        const Offset(0, 250),
+      );
+      await tester.tap(find.byKey(const Key('movement-search-clear')));
+      await tester.pumpAndSettle();
+      await tester.dragUntilVisible(
+        find.text('Pensión universitaria'),
+        listView,
+        const Offset(0, -300),
+      );
+      expect(find.text('Pensión universitaria'), findsOneWidget);
+      expect(find.text('Sueldo de prácticas'), findsNothing);
+
+      await tester.dragUntilVisible(
+        filterControl,
+        listView,
+        const Offset(0, 250),
+      );
+      await tester.tap(
+        find.descendant(of: filterControl, matching: find.text('Todos')),
+      );
+      await tester.pumpAndSettle();
+      await tester.dragUntilVisible(
+        find.text('Sueldo de prácticas'),
+        listView,
+        const Offset(0, -300),
+      );
+      expect(find.text('Sueldo de prácticas'), findsOneWidget);
+    },
+  );
 }

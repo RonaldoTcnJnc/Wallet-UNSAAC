@@ -9,12 +9,8 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
   MovementsBloc(this._repository) : super(const MovementsInitial()) {
     on<MovementsStarted>(_onStarted);
     on<MovementAdded>(_onMovementAdded);
-    on<MovementsFilterChanged>((event, emit) {
-      final currentState = state;
-      if (currentState is MovementsReady) {
-        emit(currentState.copyWith(filter: event.filter));
-      }
-    });
+    on<MovementsFilterChanged>(_onFilterChanged);
+    on<MovementsSearchChanged>(_onSearchChanged);
     on<MovementRemoved>(
       (event, emit) => _execute(
         emit,
@@ -57,6 +53,7 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
           isSaving: true,
           isSyncing: currentState.isSyncing,
           filter: currentState.filter,
+          query: currentState.query,
         ),
       );
     }
@@ -72,12 +69,62 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
     MovementsStarted event,
     Emitter<MovementsState> emit,
   ) async {
+    final previousFilter = _filterOf(state);
+    final previousQuery = _queryOf(state);
     emit(const MovementsLoading());
     await _execute(
       emit,
       _repository.loadSummary,
       'No se pudo cargar el resumen de la billetera.',
+      filter: previousFilter,
+      query: previousQuery,
     );
+  }
+
+  void _onFilterChanged(
+    MovementsFilterChanged event,
+    Emitter<MovementsState> emit,
+  ) {
+    final currentState = state;
+    switch (currentState) {
+      case MovementsReady():
+        emit(currentState.copyWith(filter: event.filter));
+      case MovementsFailure():
+        emit(
+          MovementsFailure(
+            currentState.message,
+            summary: currentState.summary,
+            filter: event.filter,
+            isSyncing: currentState.isSyncing,
+            query: currentState.query,
+          ),
+        );
+      case MovementsInitial() || MovementsLoading():
+        break;
+    }
+  }
+
+  void _onSearchChanged(
+    MovementsSearchChanged event,
+    Emitter<MovementsState> emit,
+  ) {
+    final currentState = state;
+    switch (currentState) {
+      case MovementsReady():
+        emit(currentState.copyWith(query: event.query));
+      case MovementsFailure():
+        emit(
+          MovementsFailure(
+            currentState.message,
+            summary: currentState.summary,
+            filter: currentState.filter,
+            isSyncing: currentState.isSyncing,
+            query: event.query,
+          ),
+        );
+      case MovementsInitial() || MovementsLoading():
+        break;
+    }
   }
 
   Future<void> _onMovementUpdated(
@@ -98,11 +145,8 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
     if (previousIndex < 0) return;
 
     final previousMovement = previousSummary.movements[previousIndex];
-    final filter = switch (currentState) {
-      MovementsReady(:final filter) => filter,
-      MovementsFailure(:final filter) => filter,
-      _ => MovementFilter.all,
-    };
+    final filter = _filterOf(currentState);
+    final query = _queryOf(currentState);
     final isSaving = currentState is MovementsReady && currentState.isSaving;
 
     _activeMovementUpdates++;
@@ -117,6 +161,7 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
         isSaving: isSaving,
         isSyncing: true,
         filter: filter,
+        query: query,
       ),
     );
 
@@ -152,11 +197,8 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
           reconciledSummary,
           isSaving: latestState is MovementsReady && latestState.isSaving,
           isSyncing: _activeMovementUpdates > 0,
-          filter: switch (latestState) {
-            MovementsReady(:final filter) => filter,
-            MovementsFailure(:final filter) => filter,
-            _ => filter,
-          },
+          filter: _filterOf(latestState),
+          query: _queryOf(latestState),
         ),
       );
     } on Exception {
@@ -180,12 +222,9 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
         MovementsFailure(
           'No se pudo actualizar el movimiento.',
           summary: rolledBackSummary,
-          filter: switch (latestState) {
-            MovementsReady(:final filter) => filter,
-            MovementsFailure(:final filter) => filter,
-            _ => filter,
-          },
+          filter: _filterOf(latestState),
           isSyncing: _activeMovementUpdates > 0,
+          query: _queryOf(latestState),
         ),
       );
     } finally {
@@ -219,19 +258,18 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
   Future<void> _execute(
     Emitter<MovementsState> emit,
     Future<WalletSummary> Function() operation,
-    String errorMessage,
-  ) async {
+    String errorMessage, {
+    MovementFilter? filter,
+    String? query,
+  }) async {
     final currentState = state;
     final previousSummary = switch (currentState) {
       MovementsReady(:final summary) => summary,
       MovementsFailure(:final summary) => summary,
       _ => null,
     };
-    final previousFilter = switch (currentState) {
-      MovementsReady(:final filter) => filter,
-      MovementsFailure(:final filter) => filter,
-      _ => MovementFilter.all,
-    };
+    final previousFilter = filter ?? _filterOf(currentState);
+    final previousQuery = query ?? _queryOf(currentState);
     final previousIsSyncing = switch (currentState) {
       MovementsReady(:final isSyncing) => isSyncing,
       MovementsFailure(:final isSyncing) => isSyncing,
@@ -243,6 +281,7 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
           previousSummary,
           isSyncing: previousIsSyncing,
           filter: previousFilter,
+          query: previousQuery,
         ),
       );
     }
@@ -250,25 +289,41 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
     try {
       final summary = await operation();
       if (!emit.isDone) {
+        final latestState = state;
         emit(
           MovementsReady(
             summary,
             isSyncing: _activeMovementUpdates > 0,
-            filter: previousFilter,
+            filter: filter ?? _filterOf(latestState),
+            query: query ?? _queryOf(latestState),
           ),
         );
       }
     } on Exception {
       if (!emit.isDone) {
+        final latestState = state;
         emit(
           MovementsFailure(
             errorMessage,
             summary: previousSummary,
-            filter: previousFilter,
+            filter: filter ?? _filterOf(latestState),
             isSyncing: _activeMovementUpdates > 0,
+            query: query ?? _queryOf(latestState),
           ),
         );
       }
     }
   }
+
+  MovementFilter _filterOf(MovementsState state) => switch (state) {
+    MovementsReady(:final filter) => filter,
+    MovementsFailure(:final filter) => filter,
+    _ => MovementFilter.all,
+  };
+
+  String _queryOf(MovementsState state) => switch (state) {
+    MovementsReady(:final query) => query,
+    MovementsFailure(:final query) => query,
+    _ => '',
+  };
 }
