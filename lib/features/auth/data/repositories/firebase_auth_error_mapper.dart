@@ -4,6 +4,13 @@ import '../../domain/repositories/auth_repository.dart';
 
 abstract final class FirebaseAuthErrorMapper {
   static AuthException fromFirebase(FirebaseAuthException error) {
+    if (error.code.toLowerCase() == 'configuration-not-found') {
+      return const AuthException(
+        AuthFailureReason.operationNotAllowed,
+        'Firebase Authentication no está configurado. Habilita Email/Password en Firebase Console.',
+      );
+    }
+
     final normalized = error.code
         .toLowerCase()
         .replaceAll('auth/', '')
