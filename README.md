@@ -1,4 +1,4 @@
-# Wallet UNSAAC — Sesión 5 (D3)
+# Wallet UNSAAC — Sesión 6 (D3)
 
 Aplicativo académico de finanzas personales del curso **Desarrollo de Software II**
 de la Escuela Profesional de Ingeniería Informática y de Sistemas de la UNSAAC.
@@ -55,11 +55,10 @@ por tipo ascendente y fecha descendente. El SDK de Firestore mantiene caché
 local para lecturas recientes y sincroniza cambios al recuperar conexión; la
 caché no reemplaza las reglas del servidor.
 
-Las reglas e índices están configurados localmente en `firebase.json`, pero no
-se han desplegado. Tampoco se validaron en el simulador/emulador en este cambio.
-Antes de entregar, publicar las reglas y comprobar en el emulador que dos
-usuarios solo accedan a sus propias colecciones. No usar reglas en modo de
-prueba.
+Las reglas e índices están configurados en `firebase.json`. El 7 de diciembre
+de 2026 se activó Cloud Firestore, se creó la base `(default)` en
+`southamerica-west1` (Santiago) y se desplegó `firestore.rules` al proyecto
+`wallet-unsaac-bb1b5`. La validación remota y sus límites se documentan abajo.
 
 ### Reto 1: consulta por rango mensual
 
@@ -105,8 +104,9 @@ y que ambos timestamps sean `request.time`. En actualizaciones, `createdAt` y
 historial de creación. Los documentos antiguos sin `createdAt` y `createdBy`
 siguen siendo legibles; el mapper entrega esos campos como `null` y no inventa
 una autoría. Sus actualizaciones mantienen ambos campos ausentes y agregan
-`updatedAt`; no se realiza un backfill automático. Estas reglas se actualizaron
-localmente, pero no se probaron en emulador ni se desplegaron a Firebase.
+`updatedAt`; no se realiza un backfill automático. En Sesión 6 se probaron los
+casos principales de autorización y validación localmente y las reglas se
+desplegaron al proyecto `wallet-unsaac-bb1b5`.
 
 ### Sesión 6: Reto 1, actualización optimista
 
@@ -115,8 +115,9 @@ lista y mantiene visible un indicador **Sincronizando…** mientras espera al
 repositorio. Al confirmar, reconcilia el movimiento con el resultado persistido.
 Si la escritura falla, revierte solo ese movimiento al último valor mostrado y
 emite un error; no reemplaza el resto del resumen, que puede haber cambiado
-mientras la escritura estaba pendiente. Las pruebas usan un repositorio
-controlado y no demuestran una escritura remota en Firestore.
+mientras la escritura estaba pendiente. Las pruebas de este comportamiento
+optimista usan un repositorio controlado; la escritura del repositorio Firestore
+se verificó por separado en la integración remota.
 
 ### Sesión 6: Reto 2, búsqueda y filtro
 
@@ -135,14 +136,70 @@ restaurar escribe `deletedAt: null` y actualiza `updatedAt`, sin modificar
 `createdAt` ni `createdBy`. Los movimientos legacy sin `deletedAt` siguen siendo
 activos, ya que Firestore consulta por fecha y filtra después en el mapper,
 sin excluir documentos por la ausencia del campo. Restaurar no llama a la
-operación de borrado físico. Las pruebas usan el repositorio en memoria; no se
-verificó esta escritura contra Firestore ni se desplegaron reglas.
+operación de borrado físico. La integración remota del repositorio verificó
+borrado lógico, papelera, restauración y borrado físico; las capturas visuales
+de estos flujos siguen siendo del modo local.
+
+### Sesión 6: CRUD reactivo y validación de reglas
+
+La pantalla principal se suscribe a `watchSummary()` desde `MovementsBloc` y
+presenta los estados de carga, error, lista vacía y datos. `BlocConsumer` atiende
+mensajes de resultado y reconstruye la interfaz; `BlocSelector` limita las
+reconstrucciones de los datos derivados. El formulario modal reutilizable valida
+título, categoría y monto para alta y edición. La baja lógica solicita
+confirmación antes de ejecutarse. La lista usa `ListView.builder` con claves
+estables en sus hijos directos.
+
+Las reglas de Firestore se prueban localmente con Firebase Emulator Suite. El
+conjunto cubre la creación por el dueño, la denegación de lectura de la
+colección de otro usuario, el rechazo de montos negativos y el rechazo de tipos
+desconocidos. Ejecutar con Node.js 24:
+
+```sh
+npm ci
+npm run test:rules
+```
+
+La prueba usa el proyecto de demostración `demo-wallet-unsaac-rules` y el
+emulador local; no despliega reglas ni escribe en el proyecto Firebase real.
+El registro está en `../Sesion6/Evidencias/firestore_rules_tests.txt`.
+La captura de la ejecución, con cuatro pruebas aprobadas, está en
+[`docs/evidencias/firestore-rules-tests.png`](docs/evidencias/firestore-rules-tests.png).
+
+#### Verificación remota
+
+En `wallet-unsaac-bb1b5` se desplegaron las reglas y se hizo un smoke test
+autenticado con dos cuentas temporales mediante Firebase JS SDK: el dueño pudo
+crear, leer, actualizar y borrar su movimiento; el segundo usuario no pudo leer
+la colección del primero. Se eliminaron el movimiento y ambas cuentas al
+terminar. El registro está en
+[`docs/evidencias/firestore-remote-smoke.txt`](docs/evidencias/firestore-remote-smoke.txt).
+
+Además, se ejecutó `FirestoreWalletRepository` directamente en un emulador
+Android conectado a Firebase remoto. Para repetirlo se requiere autorización
+explícita, un emulador conectado y ejecutar:
+
+```sh
+flutter test -d emulator-5554 \
+  --dart-define=FIREBASE_REMOTE_TEST=true \
+  integration_test/remote_firestore_repository_test.dart
+```
+
+La integración cubre alta/lectura, actualización, baja lógica, papelera,
+restauración y borrado físico; crea una cuenta temporal y la elimina junto con
+el movimiento. El test está opt-in para evitar escrituras remotas accidentales.
+El registro está en
+[`docs/evidencias/firestore-flutter-remote-integration.txt`](docs/evidencias/firestore-flutter-remote-integration.txt)
+y la captura de la ejecución aprobada en
+[`docs/evidencias/firestore-flutter-remote-integration.png`](docs/evidencias/firestore-flutter-remote-integration.png).
 
 ## Funcionalidad actual
 
 - Resumen con ingresos, egresos y saldo; usa Firestore por usuario cuando está
   conectado y datos de demostración en modo local.
-- Alta, edición, eliminación y limpieza mediante `MovementsBloc`.
+- CRUD mediante `MovementsBloc`, formulario modal validado y baja confirmada.
+- Resumen reactivo con `watchSummary()`, y lista principal eficiente con
+  `ListView.builder` y claves estables.
 - Indicador inline de guardado/sincronización sin ocultar la billetera.
 - SnackBar de error con reintento y conservación del contexto anterior.
 - Búsqueda y filtros de todos, ingresos y egresos sin modificar el saldo.
@@ -156,15 +213,17 @@ verificó esta escritura contra Firestore ni se desplegaron reglas.
 
 | Verificación | Resultado |
 |---|---|
-| Flutter / Dart | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
+| Flutter / Dart | Flutter 3.47.9 · Dart 3.13.7 (canal estable) |
 | Rama | `sesion-06` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 102 pruebas aprobadas |
+| `flutter test` | 105 pruebas aprobadas |
+| `npm run test:rules` | 4 pruebas aprobadas en Firestore Emulator |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
 | `firebase_auth` | Versión compatible `^7.0.1` |
 | `cloud_firestore` | `7.2.0` resuelta mediante `^7.1.0` |
 | `go_router` | `18.1.4` resuelta mediante `^18.1.3` |
+| Publicación de reglas | Desplegadas en `wallet-unsaac-bb1b5`; verificadas local y remotamente |
 | Modo local | Activo sin credenciales reales o fuera de Android/Web |
 
 Las evidencias de la Sesión 4 se encuentran en `../Sesion4/Evidencias/`:

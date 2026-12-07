@@ -1,3 +1,4 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
@@ -7,7 +8,7 @@ import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_state.
 
 class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
   MovementsBloc(this._repository) : super(const MovementsInitial()) {
-    on<MovementsStarted>(_onStarted);
+    on<MovementsStarted>(_onStarted, transformer: restartable());
     on<MovementAdded>(_onMovementAdded);
     on<MovementsFilterChanged>(_onFilterChanged);
     on<MovementsSearchChanged>(_onSearchChanged);
@@ -38,6 +39,7 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
 
   final WalletRepository _repository;
   int _activeMovementUpdates = 0;
+  final Map<String, Movement> _optimisticMovements = {};
 
   Future<void> _onMovementAdded(
     MovementAdded event,
@@ -100,12 +102,49 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
     final previousFilter = _filterOf(state);
     final previousQuery = _queryOf(state);
     emit(const MovementsLoading());
-    await _execute(
-      emit,
-      _repository.loadSummary,
-      'No se pudo cargar el resumen de la billetera.',
-      filter: previousFilter,
-      query: previousQuery,
+    await emit.forEach<WalletSummary>(
+      _repository.watchSummary(),
+      onData: (summary) {
+        final currentState = state;
+        var currentSummary = summary;
+        for (final movement in _optimisticMovements.values) {
+          currentSummary = _replaceMovement(
+            currentSummary,
+            movement.id,
+            movement,
+          );
+        }
+        return MovementsReady(
+          currentSummary,
+          isSaving: currentState is MovementsReady && currentState.isSaving,
+          isSyncing: _activeMovementUpdates > 0,
+          filter: currentState is MovementsLoading
+              ? previousFilter
+              : _filterOf(currentState),
+          query: currentState is MovementsLoading
+              ? previousQuery
+              : _queryOf(currentState),
+        );
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        final currentState = state;
+        final summary = switch (currentState) {
+          MovementsReady(:final summary) => summary,
+          MovementsFailure(:final summary) => summary,
+          _ => null,
+        };
+        return MovementsFailure(
+          'No se pudo cargar el resumen de la billetera.',
+          summary: summary,
+          filter: currentState is MovementsLoading
+              ? previousFilter
+              : _filterOf(currentState),
+          isSyncing: _activeMovementUpdates > 0,
+          query: currentState is MovementsLoading
+              ? previousQuery
+              : _queryOf(currentState),
+        );
+      },
     );
   }
 
@@ -178,6 +217,7 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
     final isSaving = currentState is MovementsReady && currentState.isSaving;
 
     _activeMovementUpdates++;
+    _optimisticMovements[event.movement.id] = event.movement;
     final optimisticSummary = _replaceMovement(
       previousSummary,
       event.movement.id,
@@ -199,6 +239,9 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
       if (emit.isDone) return;
 
       _activeMovementUpdates--;
+      if (_optimisticMovements[event.movement.id] == event.movement) {
+        _optimisticMovements.remove(event.movement.id);
+      }
       updateFinished = true;
       final latestState = state;
       final latestSummary =
@@ -233,6 +276,9 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
       if (emit.isDone) return;
 
       _activeMovementUpdates--;
+      if (_optimisticMovements[event.movement.id] == event.movement) {
+        _optimisticMovements.remove(event.movement.id);
+      }
       updateFinished = true;
       final latestState = state;
       final latestSummary =
@@ -256,7 +302,12 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
         ),
       );
     } finally {
-      if (!updateFinished) _activeMovementUpdates--;
+      if (!updateFinished) {
+        _activeMovementUpdates--;
+        if (_optimisticMovements[event.movement.id] == event.movement) {
+          _optimisticMovements.remove(event.movement.id);
+        }
+      }
     }
   }
 

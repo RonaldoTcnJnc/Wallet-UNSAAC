@@ -1,0 +1,19 @@
+Integración remota de FirestoreWalletRepository — 7 de diciembre de 2026
+
+Proyecto: wallet-unsaac-bb1b5
+Dispositivo: emulador Android conectado (emulator-5554)
+Base: (default), southamerica-west1 (Santiago)
+Comando:
+flutter test -d emulator-5554 --dart-define=FIREBASE_REMOTE_TEST=true integration_test/remote_firestore_repository_test.dart
+
+Resultado:
+PASS Flutter repository create/read
+PASS Flutter repository update
+PASS Flutter repository soft delete/trash
+PASS Flutter repository restore
+PASS Flutter repository hard delete
+CLEANUP temporary Firebase Auth user and movement
+All tests passed!
+
+El test remoto está opt-in y no se ejecuta en `flutter test` por defecto. La
+cuenta de prueba y su movimiento se eliminaron al finalizar.

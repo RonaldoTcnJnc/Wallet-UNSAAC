@@ -41,10 +41,14 @@ class _FailingAddWalletRepository implements WalletRepository {
     ],
   );
 
-  int loadCalls = 0;
+  int watchCalls = 0;
 
   @override
-  Stream<WalletSummary> watchSummary() => Stream<WalletSummary>.value(summary);
+  Stream<WalletSummary> watchSummary() {
+    watchCalls++;
+    if (failLoad) return Stream<WalletSummary>.error(Exception('offline'));
+    return Stream<WalletSummary>.value(summary);
+  }
 
   @override
   Stream<List<Movement>> watchTrash() => Stream.value(const []);
@@ -54,7 +58,6 @@ class _FailingAddWalletRepository implements WalletRepository {
 
   @override
   Future<WalletSummary> loadSummary() async {
-    loadCalls++;
     if (failLoad) {
       throw Exception('network unavailable');
     }
@@ -109,11 +112,130 @@ void main() {
 
     await tester.dragUntilVisible(
       find.text('Firebase: no configurado (modo local)'),
-      find.byType(ListView),
+      find.byKey(const Key('wallet-movements-list')).first,
       const Offset(0, -250),
     );
     await tester.pumpAndSettle();
     expect(find.text('Firebase: no configurado (modo local)'), findsOneWidget);
+  });
+
+  testWidgets('muestra el estado vacío cuando no hay movimientos', (
+    tester,
+  ) async {
+    final repository = InMemoryWalletRepository(
+      latency: Duration.zero,
+      movements: const [],
+    );
+    await tester.pumpWidget(_createApp(walletRepository: repository));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('wallet-empty-state'), skipOffstage: false),
+      findsWidgets,
+    );
+  });
+
+  testWidgets('valida el monto y registra desde el estado vacío', (
+    tester,
+  ) async {
+    final repository = InMemoryWalletRepository(
+      latency: Duration.zero,
+      movements: const [],
+    );
+    await tester.pumpWidget(_createApp(walletRepository: repository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ingreso').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('new-movement-title')),
+      'Ingreso inválido',
+    );
+    await tester.enterText(
+      find.byKey(const Key('new-movement-category')),
+      'Trabajo',
+    );
+    await tester.enterText(find.byKey(const Key('new-movement-amount')), '0');
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Escribe un monto mayor que cero.'), findsOneWidget);
+    expect(find.text('Registrar movimiento'), findsOneWidget);
+    expect(find.byKey(const Key('movement-saving-progress')), findsNothing);
+    expect((await repository.loadSummary()).movements, isEmpty);
+
+    await tester.enterText(find.byKey(const Key('new-movement-amount')), 'NaN');
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Escribe un monto mayor que cero.'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('new-movement-amount')),
+      '1000001',
+    );
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(find.text('El monto no puede superar 1 000 000.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('new-movement-amount')), '100');
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+
+    final savedMovements = (await repository.loadSummary()).movements;
+    expect(savedMovements, hasLength(1));
+    expect(savedMovements.single.title, 'Ingreso inválido');
+  });
+
+  testWidgets('confirma antes de eliminar un movimiento', (tester) async {
+    final repository = InMemoryWalletRepository(
+      latency: Duration.zero,
+      movements: [
+        Movement(
+          id: 'delete-confirmation',
+          title: 'Movimiento de prueba',
+          category: 'Pruebas',
+          amount: 25,
+          type: MovementType.expense,
+          date: DateTime(2026, 11, 1),
+        ),
+      ],
+    );
+    await tester.pumpWidget(_createApp(walletRepository: repository));
+    await tester.pumpAndSettle();
+
+    await tester.dragUntilVisible(
+      find.text('Movimiento de prueba'),
+      find.byKey(const Key('wallet-movements-list')).first,
+      const Offset(0, -300),
+    );
+    final deleteButton = find.byTooltip('Eliminar movimiento').first;
+    await tester.ensureVisible(deleteButton);
+    await tester.tap(deleteButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Eliminar movimiento'), findsOneWidget);
+    expect(
+      find.text(
+        '¿Eliminar "Movimiento de prueba"? Podrás restaurarlo desde la papelera.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Movimiento de prueba'), findsOneWidget);
+
+    await tester.ensureVisible(deleteButton);
+    await tester.tap(deleteButton);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Eliminar'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Movimiento de prueba'), findsNothing);
   });
 
   testWidgets('abre la papelera y permite restaurar el mismo movimiento', (
@@ -207,7 +329,7 @@ void main() {
 
     await tester.dragUntilVisible(
       find.text('Sueldo de prácticas'),
-      find.byType(ListView),
+      find.byKey(const Key('wallet-movements-list')).first,
       const Offset(0, -300),
     );
     await tester.pumpAndSettle();
@@ -235,7 +357,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.drag(find.byType(ListView), const Offset(0, 1000));
+    await tester.drag(
+      find.byKey(const Key('wallet-movements-list')).first,
+      const Offset(0, 1000),
+    );
     await tester.pump();
     expect(find.text('Sincronizando…'), findsOneWidget);
 
@@ -243,13 +368,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.dragUntilVisible(
       find.text('S/ 1,374.60'),
-      find.byType(ListView),
+      find.byKey(const Key('wallet-movements-list')).first,
       const Offset(0, 1000),
     );
     expect(find.text('S/ 1,374.60'), findsOneWidget);
     await tester.dragUntilVisible(
       find.text('Sueldo corregido'),
-      find.byType(ListView),
+      find.byKey(const Key('wallet-movements-list')).first,
       const Offset(0, -300),
     );
 
@@ -313,18 +438,18 @@ void main() {
       expect(find.text('S/ 500.00'), findsNWidgets(2));
       await tester.dragUntilVisible(
         find.text('Beca conservada'),
-        find.byType(ListView),
+        find.byKey(const Key('wallet-movements-list')).first,
         const Offset(0, -300),
       );
       await tester.pumpAndSettle();
       expect(find.text('Beca conservada'), findsOneWidget);
       expect(find.text('Reintentar'), findsOneWidget);
-      expect(repository.loadCalls, 1);
+      expect(repository.watchCalls, 1);
 
       await tester.tap(find.text('Reintentar'));
       await tester.pumpAndSettle();
 
-      expect(repository.loadCalls, 2);
+      expect(repository.watchCalls, 2);
       expect(find.text('Beca conservada'), findsOneWidget);
       expect(
         find.text('No se pudo cargar el resumen de la billetera.'),
@@ -348,14 +473,14 @@ void main() {
       find.text('Revisa la conexión y vuelve a intentarlo.'),
       findsOneWidget,
     );
-    expect(find.byType(ListView), findsNothing);
+    expect(find.byKey(const Key('wallet-movements-list')), findsNothing);
   });
 
   testWidgets('filtra la lista y conserva el saldo total', (tester) async {
     await tester.pumpWidget(_createApp());
     await tester.pumpAndSettle();
 
-    final listView = find.byType(ListView);
+    final listView = find.byKey(const Key('wallet-movements-list')).first;
     final filterControl = find.byKey(const Key('movement-filter-control'));
     await tester.dragUntilVisible(
       filterControl,
@@ -409,7 +534,7 @@ void main() {
       await tester.pumpWidget(_createApp());
       await tester.pumpAndSettle();
 
-      final listView = find.byType(ListView);
+      final listView = find.byKey(const Key('wallet-movements-list')).first;
       final filterControl = find.byKey(const Key('movement-filter-control'));
       final searchField = find.byKey(const Key('movement-search-field'));
       await tester.dragUntilVisible(
@@ -445,9 +570,14 @@ void main() {
       );
       await tester.enterText(searchField, 'sin-coincidencias');
       await tester.pumpAndSettle();
-      final emptyMessage = find.text(
-        'No hay movimientos que coincidan con "sin-coincidencias".',
-      );
+      final emptyMessage = find
+          .descendant(
+            of: listView.first,
+            matching: find.text(
+              'No hay movimientos que coincidan con "sin-coincidencias".',
+            ),
+          )
+          .first;
       await tester.dragUntilVisible(
         emptyMessage,
         listView,

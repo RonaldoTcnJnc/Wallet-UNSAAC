@@ -1,0 +1,18 @@
+Verificación remota de Firestore — 7 de diciembre de 2026
+
+Proyecto: wallet-unsaac-bb1b5
+Base: (default), Standard, southamerica-west1 (Santiago)
+Reglas: firestore.rules desplegadas con `firebase deploy --only firestore:rules`
+
+Resultado del smoke test autenticado con Firebase JS SDK:
+PASS create/read: el dueño crea y lee un movimiento.
+PASS update: el dueño actualiza su movimiento.
+PASS isolation: otro usuario no puede leer la colección del dueño.
+PASS delete: el dueño elimina su movimiento.
+
+Limpieza: movimiento temporal eliminado; las dos cuentas temporales de prueba
+se eliminaron correctamente.
+
+Alcance: esta prueba verifica el CRUD autenticado y las reglas de Firestore
+remoto mediante Firebase JS SDK. No ejecuta la app Flutter ni invoca
+directamente FirestoreWalletRepository.
