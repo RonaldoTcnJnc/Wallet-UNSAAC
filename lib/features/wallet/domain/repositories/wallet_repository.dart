@@ -11,6 +11,8 @@ abstract interface class WalletRepository {
 
   Stream<WalletSummary> watchSummary();
 
+  Stream<WalletSummary> watchMonth(DateTime month);
+
   Future<WalletSummary> addMovement(Movement movement);
 
   Future<WalletSummary> removeMovement(String movementId);

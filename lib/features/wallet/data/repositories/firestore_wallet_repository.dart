@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as auth;
 import 'package:wallet_unsaac/features/wallet/data/mappers/movement_firestore_mapper.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/month_range.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 
@@ -57,7 +58,27 @@ class FirestoreWalletRepository implements WalletRepository {
   }
 
   @override
-  Stream<WalletSummary> watchSummary() => _auth
+  Stream<WalletSummary> watchSummary() => _watchForUser(
+    (uid) => _transactions(uid).orderBy('date', descending: true),
+  );
+
+  @override
+  Stream<WalletSummary> watchMonth(DateTime month) {
+    final range = MonthRange.forDate(month);
+    return _watchForUser(
+      (uid) => _transactions(uid)
+          .where(
+            'date',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(range.startInclusive),
+          )
+          .where('date', isLessThan: Timestamp.fromDate(range.endExclusive))
+          .orderBy('date', descending: true),
+    );
+  }
+
+  Stream<WalletSummary> _watchForUser(
+    Query<Map<String, dynamic>> Function(String uid) queryForUser,
+  ) => _auth
       .authStateChanges()
       .distinct((previous, current) => previous?.uid == current?.uid)
       .asyncExpand((user) {
@@ -66,10 +87,9 @@ class FirestoreWalletRepository implements WalletRepository {
             const WalletSummary(movements: []),
           );
         }
-        return _transactions(user.uid)
-            .orderBy('date', descending: true)
-            .snapshots()
-            .map((snapshot) => _summaryFromDocuments(snapshot.docs));
+        return queryForUser(
+          user.uid,
+        ).snapshots().map((snapshot) => _summaryFromDocuments(snapshot.docs));
       });
 
   @override

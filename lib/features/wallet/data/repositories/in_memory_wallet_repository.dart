@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/month_range.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 
@@ -26,12 +27,11 @@ class InMemoryWalletRepository implements WalletRepository {
   }
 
   @override
-  Stream<WalletSummary> watchSummary() =>
-      Stream<WalletSummary>.multi((controller) {
-        controller.add(_snapshot());
-        final subscription = _changes.stream.listen(controller.add);
-        controller.onCancel = subscription.cancel;
-      });
+  Stream<WalletSummary> watchSummary() => _watchSummary();
+
+  @override
+  Stream<WalletSummary> watchMonth(DateTime month) =>
+      _watchSummary(MonthRange.forDate(month));
 
   @override
   Future<WalletSummary> addMovement(Movement movement) async {
@@ -70,8 +70,25 @@ class InMemoryWalletRepository implements WalletRepository {
     }
   }
 
-  WalletSummary _snapshot() =>
-      WalletSummary(movements: List<Movement>.unmodifiable(_movements));
+  Stream<WalletSummary> _watchSummary([MonthRange? range]) =>
+      Stream<WalletSummary>.multi((controller) {
+        controller.add(_snapshot(range));
+        final subscription = _changes.stream.listen(
+          (_) => controller.add(_snapshot(range)),
+        );
+        controller.onCancel = subscription.cancel;
+      });
+
+  WalletSummary _snapshot([MonthRange? range]) {
+    if (range == null) {
+      return WalletSummary(movements: List<Movement>.unmodifiable(_movements));
+    }
+
+    final movements = _movements.where((movement) {
+      return range.contains(movement.date);
+    }).toList()..sort((a, b) => b.date.compareTo(a.date));
+    return WalletSummary(movements: List<Movement>.unmodifiable(movements));
+  }
 
   WalletSummary _publishSnapshot() {
     final summary = _snapshot();

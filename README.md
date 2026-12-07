@@ -55,6 +55,19 @@ se han desplegado desde este cambio. Antes de entregar, publicar las reglas y
 validar en el simulador/emulador que dos usuarios solo accedan a sus propias
 colecciones. No usar reglas en modo de prueba.
 
+### Reto 1: consulta por rango mensual
+
+`WalletRepository.watchMonth(month)` emite los movimientos desde el inicio
+inclusivo del mes hasta el inicio exclusivo del siguiente mes, ordenados por
+fecha descendente. Firestore filtra con `date >= start` y `date < end`; el
+repositorio en memoria implementa los mismos límites, incluido el rollover de
+diciembre a enero.
+
+Esta consulta usa el índice de campo único de `date`, que Firestore mantiene
+automáticamente. El índice compuesto por `type` y `date` queda declarado para
+consultas futuras que combinen ambos campos; no es necesario para `watchMonth`.
+Las pruebas cubren límites, orden, actualización del stream y cambio de año.
+
 ## Funcionalidad actual
 
 - Resumen con ingresos, egresos y saldo; usa Firestore por usuario cuando está
@@ -75,7 +88,7 @@ colecciones. No usar reglas en modo de prueba.
 | Flutter / Dart | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | Rama | `sesion-05` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 80 pruebas aprobadas |
+| `flutter test` | 82 pruebas aprobadas |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
 | `firebase_auth` | Versión compatible `^7.0.1` |
@@ -232,7 +245,7 @@ lib/
     │       ├── auth_gate.dart        # decisión login/billetera
     │       └── auth_validators.dart
     └── wallet/
-        ├── domain/                   # Movement, WalletSummary y contrato
+        ├── domain/                   # Movement, MonthRange, WalletSummary y contrato
         ├── data/
         │   ├── mappers/              # MovementFirestoreMapper
         │   └── repositories/         # memoria y Firestore
@@ -356,7 +369,7 @@ La página usa `BlocBuilder` con un `switch` exhaustivo para los estados de carg
 | `test/theme_preferences_test.dart` | Guardar/recuperar, persistencia desde Cubit y fallback ante valores inválidos. |
 | `test/wallet_summary_test.dart` | Cálculo de ingresos, egresos y saldo en el dominio. |
 | `test/money_format_test.dart` | Formato `S/ 1,274.60` y fechas `dd/mm/aaaa`. |
-| `test/in_memory_wallet_repository_test.dart` | Totales, snapshots inmutables, cambios del stream y reemplazo de movimientos. |
+| `test/in_memory_wallet_repository_test.dart` | Totales, snapshots, cambios del stream, rango mensual, límites y rollover anual. |
 | `test/movement_firestore_mapper_test.dart` | Campos Firestore, `Timestamp`, ID del documento y valores seguros ante campos ausentes. |
 | `test/movement_entity_test.dart` | `copyWith` conserva la identidad del movimiento. |
 | `test/movements_bloc_test.dart` | 18 casos: inicialización, operaciones, fallos, supresión y filtros. |

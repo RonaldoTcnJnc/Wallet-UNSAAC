@@ -4,6 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 
+Movement _movement(String id, DateTime date) => Movement(
+  id: id,
+  title: id,
+  category: 'Prueba',
+  amount: 10,
+  type: MovementType.income,
+  date: date,
+);
+
 void main() {
   test('watchSummary emite el estado actual y los cambios', () async {
     final repository = InMemoryWalletRepository(latency: Duration.zero);
@@ -24,6 +33,60 @@ void main() {
 
     expect(await updates.moveNext(), isTrue);
     expect(updates.current.movements.last, movement);
+    await updates.cancel();
+  });
+
+  test('watchMonth incluye límites del mes y ordena descendente', () async {
+    final repository = InMemoryWalletRepository(
+      latency: Duration.zero,
+      movements: [
+        _movement('october', DateTime(2026, 10, 31, 23, 59, 59)),
+        _movement('november-start', DateTime(2026, 11, 1)),
+        _movement('november-end', DateTime(2026, 11, 30, 23, 59, 59)),
+        _movement('december-start', DateTime(2026, 12, 1)),
+      ],
+    );
+    final updates = StreamIterator(
+      repository.watchMonth(DateTime(2026, 11, 15)),
+    );
+
+    expect(await updates.moveNext(), isTrue);
+    expect(updates.current.movements.map((movement) => movement.id), [
+      'november-end',
+      'november-start',
+    ]);
+
+    await repository.addMovement(
+      _movement('november-middle', DateTime(2026, 11, 15)),
+    );
+    expect(await updates.moveNext(), isTrue);
+    expect(updates.current.movements.map((movement) => movement.id), [
+      'november-end',
+      'november-middle',
+      'november-start',
+    ]);
+    await updates.cancel();
+  });
+
+  test('watchMonth cambia de año al cerrar diciembre', () async {
+    final repository = InMemoryWalletRepository(
+      latency: Duration.zero,
+      movements: [
+        _movement('november', DateTime.utc(2026, 11, 30, 23, 59, 59)),
+        _movement('december-start', DateTime.utc(2026, 12, 1)),
+        _movement('december-end', DateTime.utc(2026, 12, 31, 23, 59, 59)),
+        _movement('january', DateTime.utc(2027, 1, 1)),
+      ],
+    );
+    final updates = StreamIterator(
+      repository.watchMonth(DateTime.utc(2026, 12, 15)),
+    );
+
+    expect(await updates.moveNext(), isTrue);
+    expect(updates.current.movements.map((movement) => movement.id), [
+      'december-end',
+      'december-start',
+    ]);
     await updates.cancel();
   });
 

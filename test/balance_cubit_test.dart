@@ -19,6 +19,9 @@ class _FakeWalletRepository implements WalletRepository {
   );
 
   @override
+  Stream<WalletSummary> watchMonth(DateTime month) => watchSummary();
+
+  @override
   Future<WalletSummary> loadSummary() async {
     calls++;
     final localError = error;

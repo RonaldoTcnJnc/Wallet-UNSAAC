@@ -46,6 +46,9 @@ class _FailingAddWalletRepository implements WalletRepository {
   Stream<WalletSummary> watchSummary() => Stream<WalletSummary>.value(summary);
 
   @override
+  Stream<WalletSummary> watchMonth(DateTime month) => watchSummary();
+
+  @override
   Future<WalletSummary> loadSummary() async {
     loadCalls++;
     if (failLoad) {

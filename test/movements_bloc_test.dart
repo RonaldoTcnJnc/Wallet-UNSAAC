@@ -14,6 +14,9 @@ class _FailingWalletRepository implements WalletRepository {
       Stream<WalletSummary>.error(Exception('network unavailable'));
 
   @override
+  Stream<WalletSummary> watchMonth(DateTime month) => watchSummary();
+
+  @override
   Future<WalletSummary> loadSummary() async =>
       throw Exception('network unavailable');
 
