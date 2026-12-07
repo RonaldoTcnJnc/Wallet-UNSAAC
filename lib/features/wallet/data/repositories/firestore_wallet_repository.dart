@@ -101,7 +101,7 @@ class FirestoreWalletRepository implements WalletRepository {
     final uid = await _requireUid();
     await _transactions(
       uid,
-    ).doc(movement.id).set(MovementFirestoreMapper.toMap(movement));
+    ).doc(movement.id).set(MovementFirestoreMapper.toCreateMap(movement, uid));
     return loadSummary();
   }
 
@@ -115,9 +115,10 @@ class FirestoreWalletRepository implements WalletRepository {
   @override
   Future<WalletSummary> softDelete(String movementId) async {
     final uid = await _requireUid();
-    await _transactions(
-      uid,
-    ).doc(movementId).update({'deletedAt': Timestamp.now()});
+    await _transactions(uid).doc(movementId).update({
+      'deletedAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
     return loadSummary();
   }
 
@@ -141,9 +142,21 @@ class FirestoreWalletRepository implements WalletRepository {
   @override
   Future<WalletSummary> updateMovement(Movement movement) async {
     final uid = await _requireUid();
-    await _transactions(
-      uid,
-    ).doc(movement.id).set(MovementFirestoreMapper.toMap(movement));
+    final reference = _transactions(uid).doc(movement.id);
+    await _firestore.runTransaction<void>((transaction) async {
+      final snapshot = await transaction.get(reference);
+      if (snapshot.exists) {
+        transaction.update(
+          reference,
+          MovementFirestoreMapper.toUpdateMap(movement),
+        );
+      } else {
+        transaction.set(
+          reference,
+          MovementFirestoreMapper.toCreateMap(movement, uid),
+        );
+      }
+    });
     return loadSummary();
   }
 }

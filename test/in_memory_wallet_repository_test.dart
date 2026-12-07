@@ -141,7 +141,11 @@ void main() {
       final after = await repository.updateMovement(updated);
 
       expect(after.movements, hasLength(before.movements.length));
-      expect(after.movements[1], updated);
+      expect(after.movements[1].id, updated.id);
+      expect(after.movements[1].title, updated.title);
+      expect(after.movements[1].amount, updated.amount);
+      expect(after.movements[1].createdAt, original.createdAt);
+      expect(after.movements[1].updatedAt, isA<DateTime>());
       expect(
         after.movements.map((movement) => movement.id).toSet(),
         hasLength(before.movements.length),

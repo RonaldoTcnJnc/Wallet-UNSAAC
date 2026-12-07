@@ -38,6 +38,9 @@ de `WalletRepository`, no de `cloud_firestore`.
 | `type` | string | `income` o `expense` |
 | `date` | timestamp | Convertido desde/hacia `DateTime` por el mapper |
 | `deletedAt` | timestamp o null | Opcional; ausente o null significa activo |
+| `createdAt` | timestamp | Hora de servidor; inmutable tras crear |
+| `updatedAt` | timestamp | Hora de servidor de la última escritura |
+| `createdBy` | string | UID autenticado; no modificable |
 
 El ID del movimiento es el ID del documento, no un campo duplicado. El mapper
 vive en `lib/features/wallet/data/mappers/` y mantiene Firestore fuera del
@@ -46,16 +49,17 @@ estado actual y los snapshots posteriores. El repositorio en memoria implementa
 el mismo contrato para modo local y pruebas.
 
 `firestore.rules` limita lectura y escritura al UID autenticado de la ruta y
-valida los campos del movimiento y el tipo permitido de `deletedAt`.
+valida los campos del movimiento, `deletedAt` y los metadatos de auditoría.
 `firestore.indexes.json` declara el índice compuesto
 por tipo ascendente y fecha descendente. El SDK de Firestore mantiene caché
 local para lecturas recientes y sincroniza cambios al recuperar conexión; la
 caché no reemplaza las reglas del servidor.
 
 Las reglas e índices están configurados localmente en `firebase.json`, pero no
-se han desplegado desde este cambio. Antes de entregar, publicar las reglas y
-validar en el simulador/emulador que dos usuarios solo accedan a sus propias
-colecciones. No usar reglas en modo de prueba.
+se han desplegado. Tampoco se validaron en el simulador/emulador en este cambio.
+Antes de entregar, publicar las reglas y comprobar en el emulador que dos
+usuarios solo accedan a sus propias colecciones. No usar reglas en modo de
+prueba.
 
 ### Reto 1: consulta por rango mensual
 
@@ -85,6 +89,25 @@ mapearlos. Si el volumen de datos requiere filtrado en servidor, primero se debe
 completar una migración que agregue `deletedAt: null` a los documentos antiguos.
 El documento eliminado queda retenido y puede recuperarse desde Firestore.
 
+### Reto 3: auditoría de escrituras
+
+En Firestore, la creación asigna `createdAt` y `updatedAt` mediante
+`FieldValue.serverTimestamp()` y toma `createdBy` del UID autenticado; los
+valores de auditoría que pudiera traer la entidad se ignoran. Al actualizar, el
+repositorio usa una transacción que cambia los datos del movimiento y
+`updatedAt`, sin escribir `createdAt` ni `createdBy`. El borrado lógico también
+renueva `updatedAt`.
+
+Las reglas exigen que en una creación `createdBy` coincida con el UID autenticado
+y que ambos timestamps sean `request.time`. En actualizaciones, `createdAt` y
+`createdBy` deben conservar sus valores; `updatedAt` debe coincidir con
+`request.time`. Así el cliente no puede falsificar el autor ni cambiar el
+historial de creación. Los documentos antiguos sin `createdAt` y `createdBy`
+siguen siendo legibles; el mapper entrega esos campos como `null` y no inventa
+una autoría. Sus actualizaciones mantienen ambos campos ausentes y agregan
+`updatedAt`; no se realiza un backfill automático. Estas reglas se actualizaron
+localmente, pero no se probaron en emulador ni se desplegaron a Firebase.
+
 ## Funcionalidad actual
 
 - Resumen con ingresos, egresos y saldo; usa Firestore por usuario cuando está
@@ -105,7 +128,7 @@ El documento eliminado queda retenido y puede recuperarse desde Firestore.
 | Flutter / Dart | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | Rama | `sesion-05` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 85 pruebas aprobadas |
+| `flutter test` | 88 pruebas aprobadas |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
 | `firebase_auth` | Versión compatible `^7.0.1` |

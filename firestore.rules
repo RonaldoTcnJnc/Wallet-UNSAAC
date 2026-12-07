@@ -9,7 +9,10 @@ service cloud.firestore {
       function hasValidMovement() {
         let data = request.resource.data;
         return data.keys().hasAll(['title', 'category', 'amount', 'type', 'date'])
-          && data.keys().hasOnly(['title', 'category', 'amount', 'type', 'date', 'deletedAt'])
+          && data.keys().hasOnly([
+            'title', 'category', 'amount', 'type', 'date', 'deletedAt',
+            'createdAt', 'updatedAt', 'createdBy'
+          ])
           && data.title is string
           && data.title.size() > 0
           && data.title.size() <= 120
@@ -22,11 +25,39 @@ service cloud.firestore {
           && data.date is timestamp
           && (!data.keys().hasAny(['deletedAt'])
             || data.deletedAt == null
-            || data.deletedAt is timestamp);
+            || data.deletedAt is timestamp)
+          && (!data.keys().hasAny(['createdAt']) || data.createdAt is timestamp)
+          && (!data.keys().hasAny(['updatedAt']) || data.updatedAt is timestamp)
+          && (!data.keys().hasAny(['createdBy'])
+            || (data.createdBy is string && data.createdBy.size() > 0));
+      }
+
+      function hasValidCreateAudit() {
+        let data = request.resource.data;
+        return data.keys().hasAll(['createdAt', 'updatedAt', 'createdBy'])
+          && data.createdAt == request.time
+          && data.updatedAt == request.time
+          && data.createdBy == request.auth.uid;
+      }
+
+      function hasValidUpdateAudit() {
+        let oldData = resource.data;
+        let newData = request.resource.data;
+        return newData.updatedAt == request.time
+          && (
+            (oldData.keys().hasAll(['createdAt', 'createdBy'])
+              && oldData.createdAt is timestamp
+              && oldData.createdBy is string
+              && newData.createdAt == oldData.createdAt
+              && newData.createdBy == oldData.createdBy)
+            || (!oldData.keys().hasAny(['createdAt', 'createdBy'])
+              && !newData.keys().hasAny(['createdAt', 'createdBy']))
+          );
       }
 
       allow read, delete: if isOwner();
-      allow create, update: if isOwner() && hasValidMovement();
+      allow create: if isOwner() && hasValidMovement() && hasValidCreateAudit();
+      allow update: if isOwner() && hasValidMovement() && hasValidUpdateAudit();
     }
   }
 }

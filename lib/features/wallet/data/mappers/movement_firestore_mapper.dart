@@ -20,15 +20,22 @@ abstract final class MovementFirestoreMapper {
         DateTime value => value,
         _ => DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
       },
-      deletedAt: switch (data['deletedAt']) {
-        Timestamp value => value.toDate(),
-        DateTime value => value,
-        _ => null,
-      },
+      deletedAt: _dateTimeFrom(data['deletedAt']),
+      createdAt: _dateTimeFrom(data['createdAt']),
+      updatedAt: _dateTimeFrom(data['updatedAt']),
+      createdBy: data['createdBy'] is String
+          ? data['createdBy'] as String
+          : null,
     );
   }
 
   static bool isActive(Map<String, dynamic> data) => data['deletedAt'] == null;
+
+  static DateTime? _dateTimeFrom(Object? value) => switch (value) {
+    Timestamp timestamp => timestamp.toDate(),
+    DateTime dateTime => dateTime,
+    _ => null,
+  };
 
   static Map<String, dynamic> toMap(Movement movement) => {
     'title': movement.title,
@@ -39,5 +46,28 @@ abstract final class MovementFirestoreMapper {
     'deletedAt': movement.deletedAt == null
         ? null
         : Timestamp.fromDate(movement.deletedAt!),
+    'createdAt': movement.createdAt == null
+        ? null
+        : Timestamp.fromDate(movement.createdAt!),
+    'updatedAt': movement.updatedAt == null
+        ? null
+        : Timestamp.fromDate(movement.updatedAt!),
+    'createdBy': movement.createdBy,
+  };
+
+  static Map<String, dynamic> toCreateMap(Movement movement, String uid) => {
+    ...toMap(movement),
+    'createdAt': FieldValue.serverTimestamp(),
+    'updatedAt': FieldValue.serverTimestamp(),
+    'createdBy': uid,
+  };
+
+  static Map<String, dynamic> toUpdateMap(Movement movement) => {
+    'title': movement.title,
+    'category': movement.category,
+    'amount': movement.amount,
+    'type': movement.type.name,
+    'date': Timestamp.fromDate(movement.date),
+    'updatedAt': FieldValue.serverTimestamp(),
   };
 }

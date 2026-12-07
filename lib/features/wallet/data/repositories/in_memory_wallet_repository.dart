@@ -60,7 +60,8 @@ class InMemoryWalletRepository implements WalletRepository {
     final movement = _movements[index];
     if (movement.deletedAt != null) return _snapshot();
 
-    _movements[index] = movement.copyWith(deletedAt: DateTime.now());
+    final now = DateTime.now();
+    _movements[index] = movement.copyWith(deletedAt: now, updatedAt: now);
     return _publishSnapshot();
   }
 
@@ -76,8 +77,18 @@ class InMemoryWalletRepository implements WalletRepository {
     await _simulateNetwork();
     final index = _movements.indexWhere((item) => item.id == movement.id);
     if (index >= 0) {
-      _movements[index] = movement.copyWith(
-        deletedAt: movement.deletedAt ?? _movements[index].deletedAt,
+      final existing = _movements[index];
+      _movements[index] = Movement(
+        id: movement.id,
+        title: movement.title,
+        category: movement.category,
+        amount: movement.amount,
+        type: movement.type,
+        date: movement.date,
+        deletedAt: existing.deletedAt,
+        createdAt: existing.createdAt,
+        updatedAt: DateTime.now(),
+        createdBy: existing.createdBy,
       );
     }
     return _publishSnapshot();
