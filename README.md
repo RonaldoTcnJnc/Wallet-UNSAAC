@@ -1,4 +1,4 @@
-# Wallet UNSAAC — Sesión 4 (D2)
+# Wallet UNSAAC — Sesión 5 (D3)
 
 Aplicativo académico de finanzas personales del curso **Desarrollo de Software II**
 de la Escuela Profesional de Ingeniería Informática y de Sistemas de la UNSAAC.
@@ -21,11 +21,44 @@ mientras el detalle utiliza `/movement/:id`.
 - Rutas privadas: `/home`, `/profile`, `/settings/:section`, `/movement/:id`.
 - Página de error para rutas inexistentes.
 - Cierre de sesión protegido por el redirect.
-- Cinco pruebas de navegación con repositorio falso.
+- Nueve pruebas de navegación con repositorio falso.
+
+## Sesión 5: Cloud Firestore
+
+Cuando Firebase está inicializado, `FirestoreWalletRepository` persiste los
+movimientos bajo `users/{uid}/transactions/{txId}`. Sin Firebase configurado,
+la app conserva el repositorio en memoria. El dominio y la presentación dependen
+de `WalletRepository`, no de `cloud_firestore`.
+
+| Campo | Tipo Firestore | Restricción |
+|---|---|---|
+| `title` | string | No vacío, máximo 120 caracteres |
+| `category` | string | Máximo 60 caracteres |
+| `amount` | number | Mayor que 0, hasta 1 000 000 |
+| `type` | string | `income` o `expense` |
+| `date` | timestamp | Convertido desde/hacia `DateTime` por el mapper |
+
+El ID del movimiento es el ID del documento, no un campo duplicado. El mapper
+vive en `lib/features/wallet/data/mappers/` y mantiene Firestore fuera del
+dominio. `loadSummary()` realiza una lectura puntual y `watchSummary()` emite el
+estado actual y los snapshots posteriores. El repositorio en memoria implementa
+el mismo contrato para modo local y pruebas.
+
+`firestore.rules` limita lectura y escritura al UID autenticado de la ruta y
+valida los cinco campos. `firestore.indexes.json` declara el índice compuesto
+por tipo ascendente y fecha descendente. El SDK de Firestore mantiene caché
+local para lecturas recientes y sincroniza cambios al recuperar conexión; la
+caché no reemplaza las reglas del servidor.
+
+Las reglas e índices están configurados localmente en `firebase.json`, pero no
+se han desplegado desde este cambio. Antes de entregar, publicar las reglas y
+validar en el simulador/emulador que dos usuarios solo accedan a sus propias
+colecciones. No usar reglas en modo de prueba.
 
 ## Funcionalidad actual
 
-- Resumen con ingresos, egresos, saldo y movimientos de demostración.
+- Resumen con ingresos, egresos y saldo; usa Firestore por usuario cuando está
+  conectado y datos de demostración en modo local.
 - Alta, edición, eliminación y limpieza mediante `MovementsBloc`.
 - Indicador inline de guardado sin ocultar la billetera.
 - SnackBar de error con reintento y conservación del contexto anterior.
@@ -40,12 +73,13 @@ mientras el detalle utiliza `/movement/:id`.
 | Verificación | Resultado |
 |---|---|
 | Flutter / Dart | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
-| Rama | `sesion-04` |
+| Rama | `sesion-05` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 72 pruebas aprobadas |
+| `flutter test` | 80 pruebas aprobadas |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
 | `firebase_auth` | Versión compatible `^7.0.1` |
+| `cloud_firestore` | `7.2.0` resuelta mediante `^7.1.0` |
 | `go_router` | `18.1.4` resuelta mediante `^18.1.3` |
 | Modo local | Activo sin credenciales reales o fuera de Android/Web |
 
@@ -199,7 +233,9 @@ lib/
     │       └── auth_validators.dart
     └── wallet/
         ├── domain/                   # Movement, WalletSummary y contrato
-        ├── data/                     # repositorio en memoria
+        ├── data/
+        │   ├── mappers/              # MovementFirestoreMapper
+        │   └── repositories/         # memoria y Firestore
         └── presentation/             # BLoC, páginas y widgets
 
 test/
@@ -207,6 +243,7 @@ test/
 ├── auth_password_reset_test.dart
 ├── auth_profile_test.dart
 ├── auth_session_expiry_test.dart
+├── movement_firestore_mapper_test.dart
 ├── movements_bloc_test.dart
 ├── navigation_test.dart
 ├── widget_test.dart
@@ -319,7 +356,8 @@ La página usa `BlocBuilder` con un `switch` exhaustivo para los estados de carg
 | `test/theme_preferences_test.dart` | Guardar/recuperar, persistencia desde Cubit y fallback ante valores inválidos. |
 | `test/wallet_summary_test.dart` | Cálculo de ingresos, egresos y saldo en el dominio. |
 | `test/money_format_test.dart` | Formato `S/ 1,274.60` y fechas `dd/mm/aaaa`. |
-| `test/in_memory_wallet_repository_test.dart` | Totales, snapshots inmutables y reemplazo de movimientos. |
+| `test/in_memory_wallet_repository_test.dart` | Totales, snapshots inmutables, cambios del stream y reemplazo de movimientos. |
+| `test/movement_firestore_mapper_test.dart` | Campos Firestore, `Timestamp`, ID del documento y valores seguros ante campos ausentes. |
 | `test/movement_entity_test.dart` | `copyWith` conserva la identidad del movimiento. |
 | `test/movements_bloc_test.dart` | 18 casos: inicialización, operaciones, fallos, supresión y filtros. |
 | `test/navigation_test.dart` | Guardián, sesión, logout, detalle parametrizado y ruta inexistente. |

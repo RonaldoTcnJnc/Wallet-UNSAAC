@@ -1,8 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 
 void main() {
+  test('watchSummary emite el estado actual y los cambios', () async {
+    final repository = InMemoryWalletRepository(latency: Duration.zero);
+    final updates = StreamIterator(repository.watchSummary());
+
+    expect(await updates.moveNext(), isTrue);
+    expect(updates.current.movements, hasLength(7));
+
+    final movement = Movement(
+      id: 'tx-new',
+      title: 'Nuevo ingreso',
+      category: 'Trabajo',
+      amount: 25,
+      type: MovementType.income,
+      date: DateTime(2026, 11, 8),
+    );
+    await repository.addMovement(movement);
+
+    expect(await updates.moveNext(), isTrue);
+    expect(updates.current.movements.last, movement);
+    await updates.cancel();
+  });
+
   test(
     'el repositorio en memoria entrega los movimientos de demostración',
     () async {

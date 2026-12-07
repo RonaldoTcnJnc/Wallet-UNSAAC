@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/transactions/{txId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function hasValidMovement() {
+        let data = request.resource.data;
+        return data.keys().hasAll(['title', 'category', 'amount', 'type', 'date'])
+          && data.keys().hasOnly(['title', 'category', 'amount', 'type', 'date'])
+          && data.title is string
+          && data.title.size() > 0
+          && data.title.size() <= 120
+          && data.category is string
+          && data.category.size() <= 60
+          && data.amount is number
+          && data.amount > 0
+          && data.amount <= 1000000
+          && data.type in ['income', 'expense']
+          && data.date is timestamp;
+      }
+
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && hasValidMovement();
+    }
+  }
+}

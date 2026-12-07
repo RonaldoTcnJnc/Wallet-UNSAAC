@@ -9,6 +9,8 @@ import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dar
 abstract interface class WalletRepository {
   Future<WalletSummary> loadSummary();
 
+  Stream<WalletSummary> watchSummary();
+
   Future<WalletSummary> addMovement(Movement movement);
 
   Future<WalletSummary> removeMovement(String movementId);

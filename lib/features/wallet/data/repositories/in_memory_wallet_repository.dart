@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
@@ -14,6 +16,8 @@ class InMemoryWalletRepository implements WalletRepository {
 
   final Duration latency;
   final List<Movement> _movements;
+  final StreamController<WalletSummary> _changes =
+      StreamController<WalletSummary>.broadcast(sync: true);
 
   @override
   Future<WalletSummary> loadSummary() async {
@@ -22,24 +26,32 @@ class InMemoryWalletRepository implements WalletRepository {
   }
 
   @override
+  Stream<WalletSummary> watchSummary() =>
+      Stream<WalletSummary>.multi((controller) {
+        controller.add(_snapshot());
+        final subscription = _changes.stream.listen(controller.add);
+        controller.onCancel = subscription.cancel;
+      });
+
+  @override
   Future<WalletSummary> addMovement(Movement movement) async {
     await _simulateNetwork();
     _movements.add(movement);
-    return _snapshot();
+    return _publishSnapshot();
   }
 
   @override
   Future<WalletSummary> removeMovement(String movementId) async {
     await _simulateNetwork();
     _movements.removeWhere((movement) => movement.id == movementId);
-    return _snapshot();
+    return _publishSnapshot();
   }
 
   @override
   Future<WalletSummary> clearMovements() async {
     await _simulateNetwork();
     _movements.clear();
-    return _snapshot();
+    return _publishSnapshot();
   }
 
   @override
@@ -49,7 +61,7 @@ class InMemoryWalletRepository implements WalletRepository {
     if (index >= 0) {
       _movements[index] = movement;
     }
-    return _snapshot();
+    return _publishSnapshot();
   }
 
   Future<void> _simulateNetwork() async {
@@ -60,6 +72,12 @@ class InMemoryWalletRepository implements WalletRepository {
 
   WalletSummary _snapshot() =>
       WalletSummary(movements: List<Movement>.unmodifiable(_movements));
+
+  WalletSummary _publishSnapshot() {
+    final summary = _snapshot();
+    _changes.add(summary);
+    return summary;
+  }
 
   static final List<Movement> _demoMovements = <Movement>[
     Movement(

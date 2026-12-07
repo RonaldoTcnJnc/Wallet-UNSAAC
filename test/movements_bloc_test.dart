@@ -10,6 +10,10 @@ import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_state.
 
 class _FailingWalletRepository implements WalletRepository {
   @override
+  Stream<WalletSummary> watchSummary() =>
+      Stream<WalletSummary>.error(Exception('network unavailable'));
+
+  @override
   Future<WalletSummary> loadSummary() async =>
       throw Exception('network unavailable');
 

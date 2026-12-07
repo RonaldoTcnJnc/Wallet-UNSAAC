@@ -14,6 +14,11 @@ class _FakeWalletRepository implements WalletRepository {
   int calls = 0;
 
   @override
+  Stream<WalletSummary> watchSummary() => Stream<WalletSummary>.value(
+    summary ?? const WalletSummary(movements: []),
+  );
+
+  @override
   Future<WalletSummary> loadSummary() async {
     calls++;
     final localError = error;

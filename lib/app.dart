@@ -13,10 +13,12 @@ import 'package:wallet_unsaac/features/auth/domain/repositories/auth_repository.
 import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_event.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
+import 'package:wallet_unsaac/features/wallet/data/repositories/firestore_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_event.dart';
 import 'package:wallet_unsaac/features/auth/domain/entities/auth_user.dart';
+import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_state.dart';
 
 /// Raíz de la aplicación.
 ///
@@ -62,7 +64,11 @@ class _WalletAppState extends State<WalletApp> {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<WalletRepository>(
-          create: (_) => widget.walletRepository ?? InMemoryWalletRepository(),
+          create: (_) =>
+              widget.walletRepository ??
+              (widget.firebaseStatus.isReady
+                  ? FirestoreWalletRepository()
+                  : InMemoryWalletRepository()),
         ),
         RepositoryProvider<AuthRepository>(
           create: (_) =>
@@ -107,13 +113,21 @@ class _WalletAppState extends State<WalletApp> {
               authBloc: authBloc,
               firebaseStatus: widget.firebaseStatus,
             );
-            return MaterialApp.router(
-              title: 'Wallet UNSAAC',
-              debugShowCheckedModeBanner: false,
-              theme: AppTheme.light(seedColor: themeState.seedColor),
-              darkTheme: AppTheme.dark(seedColor: themeState.seedColor),
-              themeMode: themeState.mode,
-              routerConfig: _appRouter!.router,
+            return BlocListener<AuthBloc, AuthState>(
+              listenWhen: (previous, current) =>
+                  previous is AuthUnauthenticated &&
+                  current is AuthAuthenticated,
+              listener: (context, state) {
+                context.read<MovementsBloc>().add(const MovementsStarted());
+              },
+              child: MaterialApp.router(
+                title: 'Wallet UNSAAC',
+                debugShowCheckedModeBanner: false,
+                theme: AppTheme.light(seedColor: themeState.seedColor),
+                darkTheme: AppTheme.dark(seedColor: themeState.seedColor),
+                themeMode: themeState.mode,
+                routerConfig: _appRouter!.router,
+              ),
             );
           },
         ),
