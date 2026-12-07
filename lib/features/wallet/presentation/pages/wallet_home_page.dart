@@ -137,10 +137,22 @@ class _WalletHomePageState extends State<WalletHomePage> {
           final pageState = switch (state) {
             MovementsInitial() => const _WalletPageSelection(isLoading: true),
             MovementsLoading() => const _WalletPageSelection(isLoading: true),
-            MovementsReady(:final summary, :final isSaving) =>
-              _WalletPageSelection(summary: summary, isSaving: isSaving),
-            MovementsFailure(:final summary, :final message) =>
-              _WalletPageSelection(summary: summary, errorMessage: message),
+            MovementsReady(:final summary, :final isSaving, :final isSyncing) =>
+              _WalletPageSelection(
+                summary: summary,
+                isSaving: isSaving,
+                isSyncing: isSyncing,
+              ),
+            MovementsFailure(
+              :final summary,
+              :final message,
+              :final isSyncing,
+            ) =>
+              _WalletPageSelection(
+                summary: summary,
+                errorMessage: message,
+                isSyncing: isSyncing,
+              ),
           };
 
           if (pageState.isLoading) {
@@ -158,6 +170,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
 
           final summary = pageState.summary!;
           final isSaving = pageState.isSaving;
+          final isSyncing = pageState.isSyncing;
 
           return Scaffold(
             appBar: AppBar(
@@ -283,14 +296,14 @@ class _WalletHomePageState extends State<WalletHomePage> {
                     'Este es el resumen de tus finanzas en noviembre de 2026.',
                     style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                   ),
-                  if (isSaving) ...[
+                  if (isSaving || isSyncing) ...[
                     const SizedBox(height: 12),
                     const LinearProgressIndicator(
                       key: Key('movement-saving-progress'),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Guardando…',
+                      isSyncing ? 'Sincronizando…' : 'Guardando…',
                       style: TextStyle(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -431,7 +444,9 @@ class _WalletHomePageState extends State<WalletHomePage> {
                             MovementTile(
                               movement: movement,
                               hideAmount: hideBalance,
-                              onEdit: () => _editMovement(movement),
+                              onEdit: isSyncing
+                                  ? null
+                                  : () => _editMovement(movement),
                               onDelete: () => context.read<MovementsBloc>().add(
                                 MovementSoftDeleted(movement.id),
                               ),
@@ -469,27 +484,41 @@ class _WalletPageSelection extends Equatable {
     this.errorMessage,
     this.isLoading = false,
     this.isSaving = false,
+    this.isSyncing = false,
   });
 
   factory _WalletPageSelection.fromState(MovementsState state) =>
       switch (state) {
         MovementsInitial() ||
         MovementsLoading() => const _WalletPageSelection(isLoading: true),
-        MovementsReady(:final summary, :final isSaving) => _WalletPageSelection(
-          summary: summary,
-          isSaving: isSaving,
-        ),
-        MovementsFailure(:final summary, :final message) =>
-          _WalletPageSelection(summary: summary, errorMessage: message),
+        MovementsReady(:final summary, :final isSaving, :final isSyncing) =>
+          _WalletPageSelection(
+            summary: summary,
+            isSaving: isSaving,
+            isSyncing: isSyncing,
+          ),
+        MovementsFailure(:final summary, :final message, :final isSyncing) =>
+          _WalletPageSelection(
+            summary: summary,
+            errorMessage: message,
+            isSyncing: isSyncing,
+          ),
       };
 
   final WalletSummary? summary;
   final String? errorMessage;
   final bool isLoading;
   final bool isSaving;
+  final bool isSyncing;
 
   @override
-  List<Object?> get props => [summary, errorMessage, isLoading, isSaving];
+  List<Object?> get props => [
+    summary,
+    errorMessage,
+    isLoading,
+    isSaving,
+    isSyncing,
+  ];
 }
 
 class _MovementSelection extends Equatable {

@@ -26,11 +26,13 @@ final class MovementsReady extends MovementsState {
   const MovementsReady(
     this.summary, {
     this.isSaving = false,
+    this.isSyncing = false,
     this.filter = MovementFilter.all,
   });
 
   final WalletSummary summary;
   final bool isSaving;
+  final bool isSyncing;
   final MovementFilter filter;
 
   List<Movement> get visibleMovements =>
@@ -39,15 +41,17 @@ final class MovementsReady extends MovementsState {
   MovementsReady copyWith({
     WalletSummary? summary,
     bool? isSaving,
+    bool? isSyncing,
     MovementFilter? filter,
   }) => MovementsReady(
     summary ?? this.summary,
     isSaving: isSaving ?? this.isSaving,
+    isSyncing: isSyncing ?? this.isSyncing,
     filter: filter ?? this.filter,
   );
 
   @override
-  List<Object?> get props => [summary, isSaving, filter];
+  List<Object?> get props => [summary, isSaving, isSyncing, filter];
 }
 
 final class MovementsFailure extends MovementsState {
@@ -55,17 +59,19 @@ final class MovementsFailure extends MovementsState {
     this.message, {
     this.summary,
     this.filter = MovementFilter.all,
+    this.isSyncing = false,
   });
 
   final String message;
   final WalletSummary? summary;
   final MovementFilter filter;
+  final bool isSyncing;
 
   List<Movement> get visibleMovements =>
       summary == null ? const [] : _filterMovements(summary!.movements, filter);
 
   @override
-  List<Object?> get props => [message, summary, filter];
+  List<Object?> get props => [message, summary, filter, isSyncing];
 }
 
 List<Movement> _filterMovements(

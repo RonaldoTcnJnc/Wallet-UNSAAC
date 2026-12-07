@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
@@ -41,7 +43,21 @@ class _FailingWalletRepository implements WalletRepository {
       throw Exception('update failed');
 }
 
+class _ControlledWalletRepository extends InMemoryWalletRepository {
+  _ControlledWalletRepository(List<Movement> movements)
+    : super(latency: Duration.zero, movements: movements);
+
+  final Map<String, Completer<WalletSummary>> pendingUpdates = {};
+
+  @override
+  Future<WalletSummary> updateMovement(Movement movement) => pendingUpdates
+      .putIfAbsent(movement.id, Completer<WalletSummary>.new)
+      .future;
+}
+
 void main() {
+  late _ControlledWalletRepository repository;
+
   final initialMovements = [
     Movement(
       id: 'income-1',
@@ -324,7 +340,18 @@ void main() {
         initialMovements[1].copyWith(title: 'Textos', amount: 150),
       ),
     ),
-    expect: () => [isA<MovementsReady>()],
+    expect: () => [
+      isA<MovementsReady>().having(
+        (state) => state.isSyncing,
+        'isSyncing',
+        isTrue,
+      ),
+      isA<MovementsReady>().having(
+        (state) => state.isSyncing,
+        'isSyncing',
+        isFalse,
+      ),
+    ],
     verify: (bloc) {
       final updated = (bloc.state as MovementsReady).summary;
       expect(updated.movements, hasLength(2));
@@ -332,6 +359,166 @@ void main() {
       expect(updated.movements[1].title, 'Textos');
       expect(updated.balance, 350);
     },
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'muestra la edición inmediatamente y la confirma al responder el repositorio',
+    build: () {
+      repository = _ControlledWalletRepository(initialMovements);
+      return MovementsBloc(repository);
+    },
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) async {
+      bloc.add(
+        MovementUpdated(initialMovements[1].copyWith(title: 'Textos nuevos')),
+      );
+      final optimisticState =
+          await bloc.stream.firstWhere(
+                (state) => state is MovementsReady && state.isSyncing,
+              )
+              as MovementsReady;
+      expect(optimisticState.summary.movements[1].title, 'Textos nuevos');
+
+      final confirmedMovement = initialMovements[1].copyWith(
+        title: 'Textos nuevos',
+        updatedAt: DateTime(2026, 11, 8),
+      );
+      repository.pendingUpdates['expense-1']!.complete(
+        WalletSummary(movements: [initialMovements[0], confirmedMovement]),
+      );
+      await bloc.stream.firstWhere(
+        (state) => state is MovementsReady && !state.isSyncing,
+      );
+    },
+    expect: () => [
+      isA<MovementsReady>()
+          .having((state) => state.isSyncing, 'isSyncing', isTrue)
+          .having(
+            (state) => state.summary.movements[1].title,
+            'optimistic title',
+            'Textos nuevos',
+          ),
+      isA<MovementsReady>()
+          .having((state) => state.isSyncing, 'isSyncing', isFalse)
+          .having(
+            (state) => state.summary.movements[1].updatedAt,
+            'confirmed updatedAt',
+            DateTime(2026, 11, 8),
+          ),
+    ],
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'revierte la edición optimista y conserva el resumen al fallar',
+    build: () {
+      repository = _ControlledWalletRepository(initialMovements);
+      return MovementsBloc(repository);
+    },
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) async {
+      bloc.add(
+        MovementUpdated(initialMovements[1].copyWith(title: 'No guardado')),
+      );
+      await bloc.stream.firstWhere(
+        (state) => state is MovementsReady && state.isSyncing,
+      );
+      repository.pendingUpdates['expense-1']!.completeError(
+        Exception('write failed'),
+      );
+      await bloc.stream.firstWhere((state) => state is MovementsFailure);
+    },
+    expect: () => [
+      isA<MovementsReady>()
+          .having((state) => state.isSyncing, 'isSyncing', isTrue)
+          .having(
+            (state) => state.summary.movements[1].title,
+            'optimistic title',
+            'No guardado',
+          ),
+      isA<MovementsFailure>()
+          .having(
+            (state) => state.summary,
+            'rolled back summary',
+            WalletSummary(movements: initialMovements),
+          )
+          .having((state) => state.isSyncing, 'isSyncing', isFalse),
+    ],
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'el rollback de una edición no sobrescribe otra edición confirmada',
+    build: () {
+      repository = _ControlledWalletRepository(initialMovements);
+      return MovementsBloc(repository);
+    },
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) async {
+      final updatedIncome = initialMovements[0].copyWith(
+        title: 'Ingreso confirmado',
+      );
+      final updatedExpense = initialMovements[1].copyWith(
+        title: 'Egreso fallido',
+      );
+      bloc
+        ..add(MovementUpdated(updatedIncome))
+        ..add(MovementUpdated(updatedExpense));
+
+      await bloc.stream.firstWhere((state) {
+        if (state is! MovementsReady || !state.isSyncing) return false;
+        return state.summary.movements[0].title == 'Ingreso confirmado' &&
+            state.summary.movements[1].title == 'Egreso fallido';
+      });
+
+      final confirmedIncome = updatedIncome.copyWith(
+        updatedAt: DateTime(2026, 11, 8),
+      );
+      final afterIncomeUpdate = bloc.stream.firstWhere(
+        (state) =>
+            state is MovementsReady &&
+            state.isSyncing &&
+            state.summary.movements[0].updatedAt == DateTime(2026, 11, 8),
+      );
+      repository.pendingUpdates['income-1']!.complete(
+        WalletSummary(movements: [confirmedIncome, initialMovements[1]]),
+      );
+      await afterIncomeUpdate;
+
+      repository.pendingUpdates['expense-1']!.completeError(
+        Exception('write failed'),
+      );
+      await bloc.stream.firstWhere((state) => state is MovementsFailure);
+    },
+    expect: () => [
+      isA<MovementsReady>().having(
+        (state) => state.isSyncing,
+        'isSyncing',
+        isTrue,
+      ),
+      isA<MovementsReady>().having(
+        (state) => state.isSyncing,
+        'isSyncing',
+        isTrue,
+      ),
+      isA<MovementsReady>()
+          .having((state) => state.isSyncing, 'isSyncing', isTrue)
+          .having(
+            (state) => state.summary.movements[0].updatedAt,
+            'confirmed updatedAt',
+            DateTime(2026, 11, 8),
+          ),
+      isA<MovementsFailure>()
+          .having(
+            (state) => state.summary!.movements[0].title,
+            'unrelated confirmed title',
+            'Ingreso confirmado',
+          )
+          .having(
+            (state) => state.summary!.movements[1].title,
+            'rolled back title',
+            'Libros',
+          )
+          .having((state) => state.isSyncing, 'isSyncing', isFalse),
+    ],
   );
 
   blocTest<MovementsBloc, MovementsState>(
@@ -352,6 +539,13 @@ void main() {
       MovementUpdated(initialMovements.first.copyWith(title: 'Actualizado')),
     ),
     expect: () => [
+      isA<MovementsReady>()
+          .having((state) => state.isSyncing, 'isSyncing', isTrue)
+          .having(
+            (state) => state.summary.movements.first.title,
+            'optimistic title',
+            'Actualizado',
+          ),
       isA<MovementsFailure>()
           .having(
             (state) => state.message,

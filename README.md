@@ -108,12 +108,22 @@ una autoría. Sus actualizaciones mantienen ambos campos ausentes y agregan
 `updatedAt`; no se realiza un backfill automático. Estas reglas se actualizaron
 localmente, pero no se probaron en emulador ni se desplegaron a Firebase.
 
+### Sesión 6: Reto 1, actualización optimista
+
+Al editar un movimiento, `MovementsBloc` muestra de inmediato el cambio en la
+lista y mantiene visible un indicador **Sincronizando…** mientras espera al
+repositorio. Al confirmar, reconcilia el movimiento con el resultado persistido.
+Si la escritura falla, revierte solo ese movimiento al último valor mostrado y
+emite un error; no reemplaza el resto del resumen, que puede haber cambiado
+mientras la escritura estaba pendiente. Las pruebas usan un repositorio
+controlado y no demuestran una escritura remota en Firestore.
+
 ## Funcionalidad actual
 
 - Resumen con ingresos, egresos y saldo; usa Firestore por usuario cuando está
   conectado y datos de demostración en modo local.
 - Alta, edición, eliminación y limpieza mediante `MovementsBloc`.
-- Indicador inline de guardado sin ocultar la billetera.
+- Indicador inline de guardado/sincronización sin ocultar la billetera.
 - SnackBar de error con reintento y conservación del contexto anterior.
 - Filtros de todos, ingresos y egresos sin modificar el saldo.
 - Tema claro, oscuro o del sistema persistido entre ejecuciones.
@@ -126,9 +136,9 @@ localmente, pero no se probaron en emulador ni se desplegaron a Firebase.
 | Verificación | Resultado |
 |---|---|
 | Flutter / Dart | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
-| Rama | `sesion-05` |
+| Rama | `sesion-06` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 88 pruebas aprobadas |
+| `flutter test` | 91 pruebas aprobadas |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
 | `firebase_auth` | Versión compatible `^7.0.1` |

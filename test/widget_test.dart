@@ -152,6 +152,19 @@ void main() {
       '1300',
     );
     await tester.tap(find.text('Guardar'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('movement-tx-001')),
+        matching: find.text('Sueldo corregido'),
+      ),
+      findsOneWidget,
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, 1000));
+    await tester.pump();
+    expect(find.text('Sincronizando…'), findsOneWidget);
+
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     await tester.dragUntilVisible(
