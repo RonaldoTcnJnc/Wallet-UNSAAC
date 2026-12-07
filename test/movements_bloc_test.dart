@@ -16,6 +16,9 @@ class _FailingWalletRepository implements WalletRepository {
       Stream<WalletSummary>.error(Exception('network unavailable'));
 
   @override
+  Stream<List<Movement>> watchTrash() => Stream<List<Movement>>.empty();
+
+  @override
   Stream<WalletSummary> watchMonth(DateTime month) => watchSummary();
 
   @override
@@ -33,6 +36,10 @@ class _FailingWalletRepository implements WalletRepository {
   @override
   Future<WalletSummary> softDelete(String movementId) async =>
       throw Exception('delete failed');
+
+  @override
+  Future<WalletSummary> restoreMovement(String movementId) async =>
+      throw StateError('restore failed');
 
   @override
   Future<WalletSummary> clearMovements() async =>
@@ -110,6 +117,53 @@ void main() {
     ),
     act: (bloc) => bloc.add(const MovementsStarted()),
     expect: () => [const MovementsLoading(), isA<MovementsReady>()],
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'restaura un movimiento y publica el resumen activo',
+    build: () => MovementsBloc(
+      InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: [
+          initialMovements.first.copyWith(deletedAt: DateTime(2026, 11, 3)),
+          initialMovements.last,
+        ],
+      ),
+    ),
+    seed: () =>
+        MovementsReady(WalletSummary(movements: [initialMovements.last])),
+    act: (bloc) => bloc.add(const MovementRestored('income-1')),
+    expect: () => [
+      isA<MovementsReady>().having(
+        (state) => state.isSaving,
+        'isSaving',
+        isTrue,
+      ),
+      isA<MovementsReady>().having(
+        (state) => state.summary.movements.map((movement) => movement.id),
+        'active movement ids',
+        ['income-1', 'expense-1'],
+      ),
+    ],
+  );
+
+  blocTest<MovementsBloc, MovementsState>(
+    'expone el error si falla la restauración',
+    build: () => MovementsBloc(_FailingWalletRepository()),
+    seed: () => MovementsReady(WalletSummary(movements: initialMovements)),
+    act: (bloc) => bloc.add(const MovementRestored('income-1')),
+    expect: () => [
+      isA<MovementsReady>().having(
+        (state) => state.isSaving,
+        'isSaving',
+        isTrue,
+      ),
+      isA<MovementsFailure>().having(
+        (state) => state.message,
+        'message',
+        'No se pudo restaurar el movimiento.',
+      ),
+    ],
   );
 
   blocTest<MovementsBloc, MovementsState>(

@@ -127,6 +127,17 @@ resultado sin coincidencias tiene su propio mensaje y limpiar la búsqueda
 conserva el filtro de tipo. Esta operación local no requiere un índice de
 Firestore; no se añadió una consulta remota.
 
+### Sesión 6: Reto 3, papelera y restauración
+
+Los movimientos eliminados lógicamente conservan su documento e identificador.
+La papelera se reconstruye desde `watchTrash()` y filtra `deletedAt != null`;
+restaurar escribe `deletedAt: null` y actualiza `updatedAt`, sin modificar
+`createdAt` ni `createdBy`. Los movimientos legacy sin `deletedAt` siguen siendo
+activos, ya que Firestore consulta por fecha y filtra después en el mapper,
+sin excluir documentos por la ausencia del campo. Restaurar no llama a la
+operación de borrado físico. Las pruebas usan el repositorio en memoria; no se
+verificó esta escritura contra Firestore ni se desplegaron reglas.
+
 ## Funcionalidad actual
 
 - Resumen con ingresos, egresos y saldo; usa Firestore por usuario cuando está
@@ -135,6 +146,7 @@ Firestore; no se añadió una consulta remota.
 - Indicador inline de guardado/sincronización sin ocultar la billetera.
 - SnackBar de error con reintento y conservación del contexto anterior.
 - Búsqueda y filtros de todos, ingresos y egresos sin modificar el saldo.
+- Papelera reactiva con restauración que conserva el identificador original.
 - Tema claro, oscuro o del sistema persistido entre ejecuciones.
 - Acceso, registro, recuperación, perfil y cierre de sesión.
 - Firebase Core inicializado en Android y Web.
@@ -147,7 +159,7 @@ Firestore; no se añadió una consulta remota.
 | Flutter / Dart | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | Rama | `sesion-06` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 96 pruebas aprobadas |
+| `flutter test` | 102 pruebas aprobadas |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
 | `firebase_auth` | Versión compatible `^7.0.1` |

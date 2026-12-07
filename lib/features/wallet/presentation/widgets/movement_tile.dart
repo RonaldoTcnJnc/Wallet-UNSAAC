@@ -10,12 +10,16 @@ class MovementTile extends StatelessWidget {
     this.hideAmount = false,
     this.onEdit,
     this.onDelete,
+    this.onRestore,
+    this.restoreEnabled = true,
   });
 
   final Movement movement;
   final bool hideAmount;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onRestore;
+  final bool restoreEnabled;
 
   static const Color _incomeLight = Color(0xFF2E7D32);
   static const Color _incomeDark = Color(0xFF81C784);
@@ -78,6 +82,13 @@ class MovementTile extends StatelessWidget {
                 tooltip: 'Eliminar movimiento',
                 onPressed: onDelete,
                 icon: const Icon(Icons.delete_outline_rounded),
+              ),
+            if (onRestore != null)
+              IconButton(
+                key: ValueKey('restore-${movement.id}'),
+                tooltip: 'Restaurar movimiento',
+                onPressed: restoreEnabled ? onRestore : null,
+                icon: const Icon(Icons.restore_rounded),
               ),
           ],
         ),

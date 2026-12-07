@@ -1,7 +1,9 @@
+import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:equatable/equatable.dart';
+import 'package:go_router/go_router.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
+import 'package:wallet_unsaac/core/navigation/app_routes.dart';
 import 'package:wallet_unsaac/core/privacy/privacy_cubit.dart';
 import 'package:wallet_unsaac/core/theme/theme_cubit.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
@@ -203,6 +205,9 @@ class _WalletHomePageState extends State<WalletHomePage> {
                   tooltip: 'Más opciones',
                   onSelected: (value) {
                     if (value == 'clear') _clearMovements();
+                    if (value == 'trash') {
+                      context.pushNamed(AppRoutes.trash.name);
+                    }
                     if (value == 'profile') {
                       showDialog<void>(
                         context: context,
@@ -251,6 +256,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
                       value: 'profile',
                       child: Text('Editar nombre'),
                     ),
+                    PopupMenuItem(value: 'trash', child: Text('Papelera')),
                     PopupMenuItem(
                       value: 'clear',
                       child: Text('Vaciar historial'),

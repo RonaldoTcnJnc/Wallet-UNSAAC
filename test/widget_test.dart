@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet_unsaac/app.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
 import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
+import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
@@ -46,6 +47,9 @@ class _FailingAddWalletRepository implements WalletRepository {
   Stream<WalletSummary> watchSummary() => Stream<WalletSummary>.value(summary);
 
   @override
+  Stream<List<Movement>> watchTrash() => Stream.value(const []);
+
+  @override
   Stream<WalletSummary> watchMonth(DateTime month) => watchSummary();
 
   @override
@@ -69,11 +73,27 @@ class _FailingAddWalletRepository implements WalletRepository {
   Future<WalletSummary> softDelete(String movementId) async => summary;
 
   @override
+  Future<WalletSummary> restoreMovement(String movementId) async => summary;
+
+  @override
   Future<WalletSummary> clearMovements() async =>
       const WalletSummary(movements: []);
 
   @override
   Future<WalletSummary> updateMovement(Movement movement) async => summary;
+}
+
+class _RetryingTrashWalletRepository extends InMemoryWalletRepository {
+  _RetryingTrashWalletRepository() : super(latency: Duration.zero);
+
+  int attempts = 0;
+
+  @override
+  Stream<List<Movement>> watchTrash() {
+    attempts++;
+    if (attempts == 1) return Stream.error(Exception('offline'));
+    return Stream.value(const []);
+  }
 }
 
 void main() {
@@ -94,6 +114,60 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Firebase: no configurado (modo local)'), findsOneWidget);
+  });
+
+  testWidgets('abre la papelera y permite restaurar el mismo movimiento', (
+    tester,
+  ) async {
+    final deleted = Movement(
+      id: 'tx-004',
+      title: 'Pensión universitaria',
+      category: 'Educación',
+      amount: 350,
+      type: MovementType.expense,
+      date: DateTime(2026, 11, 4),
+      deletedAt: DateTime(2026, 11, 5),
+      createdBy: 'demo-user',
+    );
+    final repository = InMemoryWalletRepository(
+      latency: Duration.zero,
+      movements: [deleted],
+    );
+    await tester.pumpWidget(_createApp(walletRepository: repository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Más opciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Papelera'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pensión universitaria'), findsOneWidget);
+    expect(find.byTooltip('Restaurar movimiento'), findsOneWidget);
+    await tester.tap(find.byTooltip('Restaurar movimiento'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('La papelera está vacía.'), findsOneWidget);
+    final activeSummary = await repository.loadSummary();
+    expect(activeSummary.movements.single.id, 'tx-004');
+    expect(activeSummary.movements.single.deletedAt, isNull);
+  });
+
+  testWidgets('muestra error de papelera y permite reintentar', (tester) async {
+    final repository = _RetryingTrashWalletRepository();
+    await tester.pumpWidget(_createApp(walletRepository: repository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Más opciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Papelera'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No se pudo cargar la papelera.'), findsOneWidget);
+    await tester.tap(find.text('Reintentar'));
+    await tester.pumpAndSettle();
+
+    expect(repository.attempts, 2);
+    expect(find.text('La papelera está vacía.'), findsOneWidget);
   });
 
   testWidgets('el botón recorre los tres modos y refleja el modo actual', (

@@ -30,6 +30,9 @@ class InMemoryWalletRepository implements WalletRepository {
   Stream<WalletSummary> watchSummary() => _watchSummary();
 
   @override
+  Stream<List<Movement>> watchTrash() => _watchTrash();
+
+  @override
   Stream<WalletSummary> watchMonth(DateTime month) =>
       _watchSummary(MonthRange.forDate(month));
 
@@ -62,6 +65,33 @@ class InMemoryWalletRepository implements WalletRepository {
 
     final now = DateTime.now();
     _movements[index] = movement.copyWith(deletedAt: now, updatedAt: now);
+    return _publishSnapshot();
+  }
+
+  @override
+  Future<WalletSummary> restoreMovement(String movementId) async {
+    await _simulateNetwork();
+    final index = _movements.indexWhere(
+      (movement) => movement.id == movementId,
+    );
+    if (index < 0) {
+      throw StateError('No existe el movimiento "$movementId".');
+    }
+
+    final movement = _movements[index];
+    if (movement.deletedAt == null) return _snapshot();
+
+    _movements[index] = Movement(
+      id: movement.id,
+      title: movement.title,
+      category: movement.category,
+      amount: movement.amount,
+      type: movement.type,
+      date: movement.date,
+      createdAt: movement.createdAt,
+      updatedAt: DateTime.now(),
+      createdBy: movement.createdBy,
+    );
     return _publishSnapshot();
   }
 
@@ -108,6 +138,19 @@ class InMemoryWalletRepository implements WalletRepository {
         );
         controller.onCancel = subscription.cancel;
       });
+
+  Stream<List<Movement>> _watchTrash() =>
+      Stream<List<Movement>>.multi((controller) {
+        controller.add(_trashSnapshot());
+        final subscription = _changes.stream.listen(
+          (_) => controller.add(_trashSnapshot()),
+        );
+        controller.onCancel = subscription.cancel;
+      });
+
+  List<Movement> _trashSnapshot() => List<Movement>.unmodifiable(
+    _movements.where((movement) => movement.deletedAt != null),
+  );
 
   WalletSummary _snapshot([MonthRange? range]) {
     final activeMovements = _movements.where(

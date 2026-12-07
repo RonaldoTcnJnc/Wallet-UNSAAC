@@ -25,6 +25,7 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
         'No se pudo eliminar el movimiento.',
       ),
     );
+    on<MovementRestored>(_onMovementRestored);
     on<MovementsCleared>(
       (event, emit) => _execute(
         emit,
@@ -62,6 +63,33 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
       emit,
       () => _repository.addMovement(event.movement),
       'No se pudo guardar el movimiento.',
+    );
+  }
+
+  Future<void> _onMovementRestored(
+    MovementRestored event,
+    Emitter<MovementsState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is MovementsReady) {
+      emit(currentState.copyWith(isSaving: true));
+    } else if (currentState is MovementsFailure &&
+        currentState.summary != null) {
+      emit(
+        MovementsReady(
+          currentState.summary!,
+          isSaving: true,
+          isSyncing: currentState.isSyncing,
+          filter: currentState.filter,
+          query: currentState.query,
+        ),
+      );
+    }
+
+    await _execute(
+      emit,
+      () => _repository.restoreMovement(event.movementId),
+      'No se pudo restaurar el movimiento.',
     );
   }
 
@@ -300,19 +328,42 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
         );
       }
     } on Exception {
-      if (!emit.isDone) {
-        final latestState = state;
-        emit(
-          MovementsFailure(
-            errorMessage,
-            summary: previousSummary,
-            filter: filter ?? _filterOf(latestState),
-            isSyncing: _activeMovementUpdates > 0,
-            query: query ?? _queryOf(latestState),
-          ),
-        );
-      }
+      _emitFailure(
+        emit,
+        errorMessage: errorMessage,
+        summary: previousSummary,
+        filter: filter,
+        query: query,
+      );
+    } on StateError {
+      _emitFailure(
+        emit,
+        errorMessage: errorMessage,
+        summary: previousSummary,
+        filter: filter,
+        query: query,
+      );
     }
+  }
+
+  void _emitFailure(
+    Emitter<MovementsState> emit, {
+    required String errorMessage,
+    required WalletSummary? summary,
+    MovementFilter? filter,
+    String? query,
+  }) {
+    if (emit.isDone) return;
+    final latestState = state;
+    emit(
+      MovementsFailure(
+        errorMessage,
+        summary: summary,
+        filter: filter ?? _filterOf(latestState),
+        isSyncing: _activeMovementUpdates > 0,
+        query: query ?? _queryOf(latestState),
+      ),
+    );
   }
 
   MovementFilter _filterOf(MovementsState state) => switch (state) {

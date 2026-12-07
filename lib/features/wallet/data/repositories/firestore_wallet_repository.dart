@@ -67,6 +67,34 @@ class FirestoreWalletRepository implements WalletRepository {
   );
 
   @override
+  Stream<List<Movement>> watchTrash() => _auth
+      .authStateChanges()
+      .distinct((previous, current) => previous?.uid == current?.uid)
+      .asyncExpand((user) {
+        if (user == null) {
+          return Stream<List<Movement>>.value(const []);
+        }
+        return _transactions(user.uid)
+            .orderBy('date', descending: true)
+            .snapshots()
+            .map(
+              (snapshot) => List<Movement>.unmodifiable(
+                snapshot.docs
+                    .where(
+                      (document) =>
+                          !MovementFirestoreMapper.isActive(document.data()),
+                    )
+                    .map(
+                      (document) => MovementFirestoreMapper.fromMap(
+                        document.id,
+                        document.data(),
+                      ),
+                    ),
+              ),
+            );
+      });
+
+  @override
   Stream<WalletSummary> watchMonth(DateTime month) {
     final range = MonthRange.forDate(month);
     return _watchForUser(
@@ -117,6 +145,16 @@ class FirestoreWalletRepository implements WalletRepository {
     final uid = await _requireUid();
     await _transactions(uid).doc(movementId).update({
       'deletedAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    return loadSummary();
+  }
+
+  @override
+  Future<WalletSummary> restoreMovement(String movementId) async {
+    final uid = await _requireUid();
+    await _transactions(uid).doc(movementId).update({
+      'deletedAt': null,
       'updatedAt': FieldValue.serverTimestamp(),
     });
     return loadSummary();

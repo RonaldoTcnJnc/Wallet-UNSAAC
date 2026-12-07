@@ -10,6 +10,7 @@ import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/wallet/presentation/pages/movement_detail_page.dart';
 import '../../features/wallet/presentation/pages/route_error_page.dart';
 import '../../features/wallet/presentation/pages/shell_scaffold.dart';
+import '../../features/wallet/presentation/pages/trash_page.dart';
 import '../../features/wallet/presentation/pages/wallet_home_page.dart';
 import '../../features/wallet/presentation/pages/settings_page.dart';
 import 'app_routes.dart';
@@ -62,6 +63,13 @@ class AppRouter {
                   name: AppRoutes.home.name,
                   builder: (context, state) =>
                       WalletHomePage(firebaseStatus: firebaseStatus),
+                  routes: [
+                    GoRoute(
+                      path: 'trash',
+                      name: AppRoutes.trash.name,
+                      builder: (context, state) => const TrashPage(),
+                    ),
+                  ],
                 ),
               ],
             ),

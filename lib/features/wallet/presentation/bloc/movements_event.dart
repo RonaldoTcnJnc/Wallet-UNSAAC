@@ -40,6 +40,15 @@ final class MovementSoftDeleted extends MovementsEvent {
   List<Object?> get props => [movementId];
 }
 
+final class MovementRestored extends MovementsEvent {
+  const MovementRestored(this.movementId);
+
+  final String movementId;
+
+  @override
+  List<Object?> get props => [movementId];
+}
+
 final class MovementsCleared extends MovementsEvent {
   const MovementsCleared();
 

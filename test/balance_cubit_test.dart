@@ -19,6 +19,9 @@ class _FakeWalletRepository implements WalletRepository {
   );
 
   @override
+  Stream<List<Movement>> watchTrash() => Stream.value(const []);
+
+  @override
   Stream<WalletSummary> watchMonth(DateTime month) => watchSummary();
 
   @override
@@ -41,6 +44,10 @@ class _FakeWalletRepository implements WalletRepository {
 
   @override
   Future<WalletSummary> softDelete(String movementId) async =>
+      summary ?? const WalletSummary(movements: []);
+
+  @override
+  Future<WalletSummary> restoreMovement(String movementId) async =>
       summary ?? const WalletSummary(movements: []);
 
   @override

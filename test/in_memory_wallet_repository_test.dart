@@ -62,6 +62,82 @@ void main() {
     await updates.cancel();
   });
 
+  test(
+    'watchTrash reconstruye la papelera y la restauración conserva datos',
+    () async {
+      final createdAt = DateTime(2026, 10, 1, 9);
+      final repository = InMemoryWalletRepository(
+        latency: Duration.zero,
+        movements: [
+          Movement(
+            id: 'to-restore',
+            title: 'Movimiento auditado',
+            category: 'Prueba',
+            amount: 25,
+            type: MovementType.income,
+            date: DateTime(2026, 11, 1),
+            createdAt: createdAt,
+            createdBy: 'uid-test',
+          ),
+          _movement('legacy', DateTime(2026, 11, 2)),
+          _movement('unrelated', DateTime(2026, 11, 3)),
+        ],
+      );
+      final activeUpdates = StreamIterator(repository.watchSummary());
+      final trashUpdates = StreamIterator(repository.watchTrash());
+
+      expect(await activeUpdates.moveNext(), isTrue);
+      expect(await trashUpdates.moveNext(), isTrue);
+      expect(trashUpdates.current, isEmpty);
+      expect(activeUpdates.current.movements.map((movement) => movement.id), [
+        'to-restore',
+        'legacy',
+        'unrelated',
+      ]);
+
+      await repository.softDelete('to-restore');
+      expect(await activeUpdates.moveNext(), isTrue);
+      expect(activeUpdates.current.movements.map((movement) => movement.id), [
+        'legacy',
+        'unrelated',
+      ]);
+      expect(await trashUpdates.moveNext(), isTrue);
+      expect(trashUpdates.current.single.id, 'to-restore');
+      expect(trashUpdates.current.single.deletedAt, isA<DateTime>());
+
+      final restoredSummary = await repository.restoreMovement('to-restore');
+      expect(await activeUpdates.moveNext(), isTrue);
+      expect(activeUpdates.current.movements.map((movement) => movement.id), [
+        'to-restore',
+        'legacy',
+        'unrelated',
+      ]);
+      expect(await trashUpdates.moveNext(), isTrue);
+      expect(trashUpdates.current, isEmpty);
+
+      final restored = restoredSummary.movements.first;
+      expect(restored.id, 'to-restore');
+      expect(restored.title, 'Movimiento auditado');
+      expect(restored.amount, 25);
+      expect(restored.createdAt, createdAt);
+      expect(restored.createdBy, 'uid-test');
+      expect(restored.updatedAt, isA<DateTime>());
+      expect(restored.deletedAt, isNull);
+
+      await activeUpdates.cancel();
+      await trashUpdates.cancel();
+    },
+  );
+
+  test('restoreMovement reporta un identificador inexistente', () async {
+    final repository = InMemoryWalletRepository(latency: Duration.zero);
+
+    await expectLater(
+      repository.restoreMovement('missing'),
+      throwsA(isA<StateError>()),
+    );
+  });
+
   test('watchMonth incluye límites del mes y ordena descendente', () async {
     final repository = InMemoryWalletRepository(
       latency: Duration.zero,
