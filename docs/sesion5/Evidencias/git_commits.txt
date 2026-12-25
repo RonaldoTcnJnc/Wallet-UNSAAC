@@ -1,0 +1,5 @@
+cc47915 docs(sesion5): reconstruir informe D3 y fuente LaTeX
+bd26225 Sesion 5 | Reto 3: auditoría de escrituras
+dd8fb0b Sesion 5 | Reto 2: borrado lógico
+4824d76 Sesion 5 | Reto 1: consulta por rango de fechas
+1aec0cb Sesion 5 | base: Firestore y repositorio reactivo

@@ -203,7 +203,45 @@ Las pruebas unitarias no inicializan Firebase real. Por ello, el resultado verde
 Los cuatro commits están publicados consecutivamente en \texttt{sesion-05}. La autoría corresponde a RonaldoTcnJnc (211816@unsaac.edu.pe).
 
 \section*{9. Evidencias}
-Las capturas deben obtenerse en el emulador Android con el repositorio en memoria y datos de demostración. Estas imágenes documentan pantallas de la aplicación, pero no prueban persistencia en Firestore, reglas publicadas ni aislamiento entre usuarios.
+Las capturas fueron obtenidas en la aplicación web ejecutándose en modo local. Documentan la interfaz, los filtros y el borrado lógico, pero no acreditan persistencia remota en Firestore ni pruebas de reglas con usuarios reales.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{../Evidencias/01_acceso.png}
+\caption{Acceso a Wallet UNSAAC con el formulario de inicio de sesión.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{../Evidencias/02_resumen.png}
+\caption{Resumen autenticado con saldo, ingresos y egresos.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{../Evidencias/03_formulario_egreso.png}
+\caption{Formulario de registro de un movimiento de egreso.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{../Evidencias/04_movimiento_guardado.png}
+\caption{Egreso guardado y reflejado en el resumen.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{../Evidencias/05_filtro_egresos.png}
+\caption{Filtro de egresos aplicado a la lista de movimientos.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{../Evidencias/06_borrado_logico.png}
+\caption{Resultado del borrado lógico: el egreso desaparece de la lista activa y el saldo vuelve a cero.}
+\end{figure}
+
+\textbf{Nota sobre las evidencias originales.} Las seis capturas identificadas anteriormente no pudieron recuperarse del PDF reemplazado ni de Git. No se reconstruyeron mediante figuras generadas artificialmente: el informe debe sustituirlas solo con capturas reales obtenidas nuevamente.
 
 \begin{tabularx}{\linewidth}{p{4.2cm}X}
 \toprule
