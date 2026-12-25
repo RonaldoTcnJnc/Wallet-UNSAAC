@@ -1,0 +1,263 @@
+\documentclass[10pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1.55cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{caption}
+
+\definecolor{unsaac}{HTML}{7A1F2B}
+\definecolor{unsaaclight}{HTML}{F3E9EA}
+\definecolor{textmuted}{HTML}{5F5A5C}
+\definecolor{codebg}{HTML}{F4F1F1}
+
+\hypersetup{
+  pdftitle={Entregable D3 - Wallet UNSAAC - Sesion 5},
+  pdfauthor={Ronaldo Ticona Jancco},
+  pdfsubject={Desarrollo de Software II, IF616BIN, Sesion 5}
+}
+\setlength{\parskip}{0.28em}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{leftmargin=1.35em,itemsep=0.06em,topsep=0.12em}
+\setlist[enumerate]{leftmargin=1.55em,itemsep=0.10em,topsep=0.12em}
+\renewcommand{\arraystretch}{1.16}
+\captionsetup{font=small,labelfont=bf,textfont=it}
+\titleformat{\section}{\normalfont\Large\bfseries\color{unsaac}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0.70em}{0.28em}
+\pagestyle{fancy}
+\setlength{\headheight}{24pt}
+\fancyhf{}
+\fancyhead[L]{Desarrollo de Software II -- IF616BIN}
+\fancyhead[R]{Sesión 5 · D3}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{unsaac}\leaders\hrule height \headrulewidth\hfill}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\large\bfseries UNIVERSIDAD NACIONAL DE SAN ANTONIO ABAD DEL CUSCO\par}
+\vspace{0.2cm}
+{\normalsize FACULTAD DE INGENIERÍA ELÉCTRICA, ELECTRÓNICA, INFORMÁTICA Y MECÁNICA\par}
+\vspace{0.1cm}
+{\normalsize ESCUELA PROFESIONAL DE INGENIERÍA INFORMÁTICA Y DE SISTEMAS\par}
+\vspace{0.45cm}
+{\color{unsaac}\rule{0.78\linewidth}{1.2pt}\par}
+\vspace{1.1cm}
+{\large\bfseries DESARROLLO DE SOFTWARE II\par}
+{\normalsize Código IF616BIN -- Semestre Académico 2026-II\par}
+\vspace{0.9cm}
+\colorbox{unsaac}{\parbox{0.82\linewidth}{\centering\vspace{0.35cm}{\color{white}\LARGE\bfseries ENTREGABLE D3}\vspace{0.35cm}}}\par
+\vspace{0.35cm}
+{\Large\bfseries Wallet UNSAAC\par}
+{\normalsize Cloud Firestore, reglas y repositorio reactivo\par}
+\vspace{0.9cm}
+\begin{tabularx}{0.88\linewidth}{>{\bfseries}p{4.1cm}X}
+\toprule
+Estudiante & Ronaldo Ticona Jancco \\
+Código universitario & 211816 \\
+Repositorio & \href{https://github.com/RonaldoTcnJnc/Wallet-UNSAAC}{github.com/RonaldoTcnJnc/Wallet-UNSAAC} \\
+Docente & Mtro. Ing. Yover Collantes Valer \\
+Unidad / sesión & Unidad II -- Sesión 5 \\
+Rama de trabajo & \texttt{sesion-05} \\
+\bottomrule
+\end{tabularx}
+\vfill
+{Cusco, Perú -- 7 de diciembre de 2026\par}
+\end{titlepage}
+
+\pagenumbering{arabic}
+\hypersetup{pageanchor=true}
+
+\section*{1. Resumen}
+La Sesión 5 implementa la persistencia de movimientos de \textbf{Wallet UNSAAC} en Cloud Firestore bajo una ruta asociada al UID autenticado. La rama \texttt{sesion-05} contiene la base D3 y los tres retos: consulta mensual, borrado lógico y auditoría de escrituras. Se añadieron el mapeo entre la entidad \texttt{Movement} y los documentos, el repositorio por usuario, las reglas locales, los índices y pruebas para el mapper y el repositorio en memoria.
+
+La suite completa aprobó \textbf{88 pruebas} y \texttt{flutter analyze} finalizó sin observaciones. También se ejecutó la aplicación en un emulador Android en modo de acceso local y se capturó su interfaz. Esta evidencia solo documenta la navegación y los datos locales; no acredita conexión, persistencia ni autorización remota de Firestore.
+
+El estado no equivale todavía al cierre completo de D3. Las reglas no se desplegaron ni se probaron en el emulador de Firestore, no se verificó el aislamiento con dos usuarios y la interfaz actual carga el resumen mediante \texttt{loadSummary()}, sin consumir el stream \texttt{watchSummary()}. Estos pendientes se separan de los resultados locales verificados en el informe.
+
+\section*{2. Objetivos}
+\subsection*{2.1. Objetivo general}
+Implementar y documentar la persistencia por usuario de Wallet UNSAAC en Cloud Firestore, incluyendo consultas, validación de datos y metadatos de auditoría.
+
+\subsection*{2.2. Objetivos específicos}
+\begin{itemize}
+  \item Modelar los movimientos en \texttt{users/\{uid\}/transactions/\{txId\}} y convertir las fechas mediante \texttt{Timestamp}.
+  \item Implementar repositorios Firestore y en memoria con operaciones de lectura y streams.
+  \item Agregar consulta por mes con límites inclusivo y exclusivo.
+  \item Conservar documentos eliminados mediante \texttt{deletedAt}.
+  \item Registrar \texttt{createdAt}, \texttt{updatedAt} y \texttt{createdBy} sin aceptar autoría libre del cliente.
+  \item Ejecutar análisis estático y pruebas locales, e identificar las verificaciones remotas aún pendientes.
+\end{itemize}
+
+\section*{3. Modelo y arquitectura de datos}
+La ruta de Firestore es \texttt{users/\{uid\}/transactions/\{txId\}}. La subcolección expresa la propiedad de cada registro; el identificador se toma del documento y no se duplica como campo. Cuando Firebase está listo, \texttt{WalletApp} inyecta \texttt{FirestoreWalletRepository}; en modo local utiliza \texttt{InMemoryWalletRepository}. El dominio conserva el contrato \texttt{WalletRepository} y no importa clases de Firestore.
+
+\begin{tabularx}{\linewidth}{p{2.2cm}p{2.2cm}X}
+\toprule
+\rowcolor{unsaaclight}\textbf{Campo} & \textbf{Tipo} & \textbf{Uso y validación} \\
+\midrule
+\texttt{title} & string & Obligatorio, no vacío y máximo 120 caracteres. \\
+\texttt{category} & string & Obligatorio y máximo 60 caracteres. \\
+\texttt{amount} & number & Mayor que 0 y hasta 1\,000\,000. \\
+\texttt{type} & string & Solo \texttt{income} o \texttt{expense}. \\
+\texttt{date} & timestamp & Fecha del movimiento, convertida desde y hacia \texttt{DateTime}. \\
+\texttt{deletedAt} & timestamp o null & Opcional; ausente o nulo significa activo. \\
+\texttt{createdAt} & timestamp & Hora de servidor asignada al crear; inmutable. \\
+\texttt{updatedAt} & timestamp & Hora de servidor de la última escritura. \\
+\texttt{createdBy} & string & UID autenticado; protegido por las reglas. \\
+\bottomrule
+\end{tabularx}
+
+\texttt{MovementFirestoreMapper} traduce los tipos Firestore y tolera documentos históricos sin campos nuevos. El índice compuesto por \texttt{type ASC} y \texttt{date DESC} está declarado. La consulta mensual usa un rango sobre \texttt{date}; el SDK administra el índice de campo único para esa consulta.
+
+La caché sin conexión del SDK facilita lecturas locales y sincronización posterior, pero no sustituye las reglas del servidor.
+
+\section*{4. Base D3}
+\subsection*{4.1. Repositorios}
+\texttt{FirestoreWalletRepository} obtiene el UID de Firebase Authentication y construye la ruta dentro de la colección del usuario. Mantiene \texttt{loadSummary()} para lectura puntual, implementa \texttt{watchSummary()} con \texttt{snapshots()} y ofrece \texttt{watchMonth()} con orden descendente. El repositorio en memoria reproduce las operaciones de consulta y emite estados iniciales y posteriores a cambios.
+
+\textbf{Integración pendiente.} Aunque el contrato y las implementaciones ofrecen \texttt{watchSummary()}, el \texttt{MovementsBloc} actual inicializa el contenido llamando a \texttt{loadSummary()}. No se encontró una suscripción de la interfaz a \texttt{watchSummary()}, por lo que la actualización reactiva ante cambios remotos externos aún no está demostrada ni conectada al flujo principal.
+
+\subsection*{4.2. Reglas e índices}
+\texttt{firestore.rules} limita lectura y escritura a la ruta cuyo UID coincide con \texttt{request.auth.uid}, valida los campos y mantiene las restricciones de los tres retos. \texttt{firestore.indexes.json} declara el índice compuesto por tipo y fecha.
+
+Ambos archivos están en el repositorio, pero no se publicaron a Firebase. Tampoco se probaron con el emulador de reglas ni con dos usuarios reales.
+
+\section*{5. Desarrollo de los retos}
+\subsection*{5.1. Reto 1 -- Consulta mensual}
+\textbf{Implementación.} \texttt{watchMonth(DateTime month)} construye un rango desde el inicio inclusivo del mes hasta el inicio exclusivo del siguiente mes. Firestore combina \texttt{date >= start} y \texttt{date < end}, y ordena por fecha descendente. La implementación en memoria cubre límites del mes y el cambio de diciembre a enero.
+
+\textbf{Resultado.} Las pruebas locales verifican límites temporales, orden, emisión de cambios y rollover anual. No se añadió un índice compuesto específico para \texttt{watchMonth}; utiliza el índice de campo único de \texttt{date}.
+
+\subsection*{5.2. Reto 2 -- Borrado lógico}
+\textbf{Implementación.} \texttt{softDelete(movementId)} actualiza \texttt{deletedAt} sin ejecutar \texttt{delete()} ni cambiar el identificador del documento. Los resúmenes y consultas mensuales omiten los documentos eliminados. La interfaz envía el evento de borrado lógico; la operación física \texttt{removeMovement} se mantiene separada.
+
+Los documentos anteriores que no tienen \texttt{deletedAt} siguen considerándose activos. Por compatibilidad, la consulta no filtra ese campo en Firestore; el repositorio filtra después de leer los documentos. Un filtrado en servidor requeriría completar antes una migración de los documentos históricos.
+
+\subsection*{5.3. Reto 3 -- Auditoría de escrituras}
+\textbf{Creación.} El repositorio deriva el UID mediante la sesión autenticada. El mapper asigna \texttt{createdAt} y \texttt{updatedAt} con \texttt{FieldValue.serverTimestamp()} y fuerza \texttt{createdBy} al UID; los valores que pudiera traer la entidad se ignoran.
+
+\textbf{Actualización.} Una transacción escribe los campos editables y un nuevo \texttt{updatedAt}, sin incluir \texttt{createdAt}, \texttt{createdBy} ni \texttt{deletedAt}. El borrado lógico también renueva \texttt{updatedAt}. Las reglas exigen que, en la creación, \texttt{createdBy} sea el UID autenticado y que ambos timestamps sean iguales a \texttt{request.time}; en una actualización, \texttt{createdAt} y \texttt{createdBy} deben conservar su valor.
+
+\textbf{Compatibilidad.} En registros históricos sin \texttt{createdAt} y \texttt{createdBy}, el mapper devuelve valores nulos. No se infiere autoría ni se realiza un backfill automático. La actualización de esos registros mantiene ambos campos ausentes y agrega \texttt{updatedAt}.
+
+\section*{6. Matriz de acceso esperada}
+La siguiente matriz describe las condiciones implementadas en las reglas. Al no haber ejecutado el emulador, no representa resultados de una prueba remota de seguridad.
+
+\begin{tabularx}{\linewidth}{p{3.2cm}X p{3.0cm}}
+\toprule
+\rowcolor{unsaaclight}\textbf{Operación} & \textbf{Condición} & \textbf{Verificación} \\
+\midrule
+Usuario en su ruta & El UID coincide con la ruta y los datos cumplen el esquema. & Definido; no probado. \\
+Usuario sin sesión & \texttt{isOwner()} debe ser falso. & Denegación esperada. \\
+UID ajeno & La ruta ajena no coincide con el UID autenticado. & Denegación esperada. \\
+Autor falsificado & \texttt{createdBy} debe igualar \texttt{request.auth.uid}. & Denegación esperada. \\
+Cambiar creación & \texttt{createdAt} y \texttt{createdBy} deben conservarse. & Denegación esperada. \\
+\bottomrule
+\end{tabularx}
+
+\section*{7. Pruebas y resultados}
+\begin{tabularx}{\linewidth}{p{4.4cm}X}
+\toprule
+\rowcolor{unsaaclight}\textbf{Verificación} & \textbf{Resultado} \\
+\midrule
+\texttt{flutter --version} & Flutter 3.47.8 estable; Dart 3.13.7. \\
+\texttt{flutter analyze} & Sin observaciones. \\
+Pruebas del mapper & Timestamps, autoría y documentos históricos aprobados. \\
+Repositorio en memoria & Streams, rango mensual, borrado lógico y cambios locales aprobados. \\
+\texttt{flutter test} & 88 pruebas aprobadas. \\
+Ejecución Android local & La aplicación inicia en el emulador; se capturó la interfaz. \\
+Reglas y aislamiento Firestore & No verificados en emulador ni Firebase Console. \\
+\bottomrule
+\end{tabularx}
+
+Las pruebas unitarias no inicializan Firebase real. Por ello, el resultado verde de Flutter no acredita el aislamiento remoto ni la validez de reglas desplegadas.
+
+\section*{8. Commits de la rama}
+\begin{tabularx}{\linewidth}{p{2.3cm}X}
+\toprule
+\rowcolor{unsaaclight}\textbf{Commit} & \textbf{Contenido} \\
+\midrule
+\texttt{1aec0cb} & Base D3: Firestore y repositorio reactivo. \\
+\texttt{4824d76} & Reto 1: consulta por rango mensual. \\
+\texttt{dd8fb0b} & Reto 2: borrado lógico. \\
+\texttt{bd26225} & Reto 3: auditoría de escrituras. \\
+\bottomrule
+\end{tabularx}
+
+Los cuatro commits están publicados consecutivamente en \texttt{sesion-05}. La autoría corresponde a RonaldoTcnJnc (211816@unsaac.edu.pe).
+
+\section*{9. Evidencias}
+Las capturas deben obtenerse en el emulador Android con el repositorio en memoria y datos de demostración. Estas imágenes documentan pantallas de la aplicación, pero no prueban persistencia en Firestore, reglas publicadas ni aislamiento entre usuarios.
+
+\begin{tabularx}{\linewidth}{p{4.2cm}X}
+\toprule
+\rowcolor{unsaaclight}\textbf{Evidencia} & \textbf{Contenido esperado} \\
+\midrule
+Análisis estático & Captura o archivo con salida completa de \texttt{flutter analyze}. \\
+Pruebas & Captura o archivo con salida completa de \texttt{flutter test}. \\
+Rama y commits & Historial de los cuatro commits de Sesión 5. \\
+Interfaz & Acceso, resumen, registro de egreso y filtros locales. \\
+Borrado lógico & Resultado local sin eliminar el registro ni conservarlo en la lista activa. \\
+Firestore & Captura pendiente de reglas permitidas y denegadas con dos usuarios. \\
+\bottomrule
+\end{tabularx}
+
+\section*{10. Lista de verificación D3}
+\begin{tabularx}{\linewidth}{p{4.6cm}p{2.2cm}X}
+\toprule
+\rowcolor{unsaaclight}\textbf{Criterio} & \textbf{Estado} & \textbf{Observación} \\
+\midrule
+Colección por usuario & Parcial & Ruta implementada; acceso remoto no probado. \\
+Reglas publicadas y probadas & Pendiente & Reglas locales; no desplegadas ni probadas. \\
+Mapper y modelo & Cumple & Campos, tipos y conversiones descritos. \\
+Repositorio con snapshots & Cumple & Implementado en Firestore y memoria. \\
+Stream consumido por interfaz & Pendiente & \texttt{MovementsBloc} usa \texttt{loadSummary()}. \\
+Caché sin conexión & Cumple & Documentada como función distinta de las reglas. \\
+Índice compuesto & Cumple & Tipo ascendente y fecha descendente declarados. \\
+Aislamiento de usuarios & Pendiente & Falta prueba con emulador. \\
+Pruebas y análisis & Cumple & 88 pruebas y análisis sin observaciones. \\
+README y matriz & Parcial & Falta matriz específica de acceso a Firestore. \\
+\bottomrule
+\end{tabularx}
+
+La implementación local de los retos y las pruebas unitarias están aprobadas, pero D3 no debe declararse cerrado hasta integrar el stream en la interfaz, añadir la matriz Firestore al README, probar las reglas con dos usuarios y publicar las reglas con autorización.
+
+\section*{11. Conclusiones}
+\begin{enumerate}
+  \item El modelo por usuario, el mapper y el repositorio Firestore estructuran la persistencia y conservan la separación por capas.
+  \item Los retos de rango mensual y borrado lógico cuentan con cobertura local en memoria; los documentos históricos sin \texttt{deletedAt} se conservan activos.
+  \item Los metadatos de autoría se derivan de Authentication y las reglas locales restringen la modificación de \texttt{createdAt} y \texttt{createdBy}.
+  \item El análisis estático y las 88 pruebas finalizaron correctamente, pero no verifican reglas remotas.
+  \item El cierre completo de D3 requiere consumir \texttt{watchSummary()}, probar las reglas con dos usuarios y publicar las reglas autorizadas.
+\end{enumerate}
+
+\section*{12. Declaración de uso de IA}
+Se utilizó GitHub Copilot como apoyo para consultar la guía, revisar el código existente, implementar y verificar los cambios, y redactar este informe. El estudiante conserva la responsabilidad de revisar el contenido, comprender las decisiones y poder defender el trabajo presentado.
+
+\section*{13. Referencias}
+\begin{itemize}
+  \item Firebase. (s. f.). \textit{Cloud Firestore Security Rules}. Documentación oficial.
+  \item Firebase. (s. f.). \textit{Server timestamps}. \url{https://firebase.google.com/docs/firestore/manage-data/add-data#server_timestamp}
+  \item Firebase. (s. f.). \textit{Query data with Cloud Firestore}. \url{https://firebase.google.com/docs/firestore/query-data/queries}
+  \item Firebase. (s. f.). \textit{Access data offline}. Documentación oficial de caché sin conexión.
+  \item Universidad Nacional de San Antonio Abad del Cusco. (2026). \textit{Guía de aplicación: Sesión 5, Wallet UNSAAC}.
+  \item Universidad Nacional de San Antonio Abad del Cusco. (2026). \textit{Cloud Firestore: modelo, reglas y repositorio}. Material de lectura de la Sesión 5.
+\end{itemize}
+
+\end{document}
