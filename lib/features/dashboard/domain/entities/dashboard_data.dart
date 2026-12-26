@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:equatable/equatable.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
@@ -187,10 +188,27 @@ abstract final class DashboardCalculator {
     return List.unmodifiable(balances);
   }
 
+  static Future<DashboardData> buildAsync(
+    WalletSummary summary, {
+    DashboardFilter filter = const DashboardFilter(),
+  }) {
+    return compute(
+      (params) => _buildSync(params.summary, params.filter),
+      (summary: summary, filter: filter),
+    );
+  }
+
   static DashboardData build(
     WalletSummary summary, {
     DashboardFilter filter = const DashboardFilter(),
   }) {
+    return _buildSync(summary, filter);
+  }
+
+  static DashboardData _buildSync(
+    WalletSummary summary,
+    DashboardFilter filter,
+  ) {
     final movements = _filteredMovements(summary, filter);
 
     if (movements.isEmpty) return const DashboardData.empty();

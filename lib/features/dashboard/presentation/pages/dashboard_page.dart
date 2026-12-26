@@ -64,64 +64,76 @@ class _DashboardPageState extends State<DashboardPage> {
           );
         }
 
-        final data = DashboardCalculator.build(summary, filter: _filter);
+        return FutureBuilder<DashboardData>(
+          future: DashboardCalculator.buildAsync(summary, filter: _filter),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) {
+              return const Scaffold(
+                appBar: _DashboardAppBar(),
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
 
-        return Scaffold(
-          appBar: const _DashboardAppBar(),
-          body: RefreshIndicator(
-            onRefresh: () async {
-              context.read<MovementsBloc>().add(const MovementsStarted());
-            },
-            child: ListView(
-              key: const Key('dashboard-scroll'),
-              padding: const EdgeInsets.all(16),
-              children: [
-                _FilterBar(
-                  filter: _filter,
-                  onTypeChanged: (type) => setState(() {
-                    _filter = _filter.copyWith(type: type);
-                  }),
-                  onDateRangeChanged: (range) => setState(() {
-                    _filter = _filter.copyWith(
-                      startDate: range?.start,
-                      endDate: range?.end,
-                    );
-                  }),
+            final data = snapshot.data!;
+
+            return Scaffold(
+              appBar: const _DashboardAppBar(),
+              body: RefreshIndicator(
+                onRefresh: () async {
+                  context.read<MovementsBloc>().add(const MovementsStarted());
+                },
+                child: ListView(
+                  key: const Key('dashboard-scroll'),
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    _FilterBar(
+                      filter: _filter,
+                      onTypeChanged: (type) => setState(() {
+                        _filter = _filter.copyWith(type: type);
+                      }),
+                      onDateRangeChanged: (range) => setState(() {
+                        _filter = _filter.copyWith(
+                          startDate: range?.start,
+                          endDate: range?.end,
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 16),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        key: const Key('dashboard-copy-csv'),
+                        onPressed: data.categories.isEmpty
+                            ? null
+                            : () async {
+                                final csv = DashboardCsvExporter.export(data);
+                                await Clipboard.setData(ClipboardData(text: csv));
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Resumen CSV copiado al portapapeles',
+                                    ),
+                                  ),
+                                );
+                              },
+                        icon: const Icon(Icons.copy_all_outlined),
+                        label: const Text('Copiar resumen CSV'),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _Indicators(data: data),
+                    const SizedBox(height: 16),
+                    _CategoryChart(data: data),
+                    const SizedBox(height: 16),
+                    _MonthlyChart(data: data),
+                    const SizedBox(height: 16),
+                    _DailyBalanceChart(data: data),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    key: const Key('dashboard-copy-csv'),
-                    onPressed: data.categories.isEmpty
-                        ? null
-                        : () async {
-                            final csv = DashboardCsvExporter.export(data);
-                            await Clipboard.setData(ClipboardData(text: csv));
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Resumen CSV copiado al portapapeles',
-                                ),
-                              ),
-                            );
-                          },
-                    icon: const Icon(Icons.copy_all_outlined),
-                    label: const Text('Copiar resumen CSV'),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _Indicators(data: data),
-                const SizedBox(height: 16),
-                _CategoryChart(data: data),
-                const SizedBox(height: 16),
-                _MonthlyChart(data: data),
-                const SizedBox(height: 16),
-                _DailyBalanceChart(data: data),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         );
       },
     );
