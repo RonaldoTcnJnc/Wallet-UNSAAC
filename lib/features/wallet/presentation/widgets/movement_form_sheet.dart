@@ -91,27 +91,50 @@ class _MovementFormSheetState extends State<MovementFormSheet> {
   Widget build(BuildContext context) {
     final isEditing = widget.movement != null;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    return Align(
-      alignment: Alignment.bottomCenter,
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: bottomInset),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.92,
+        ),
+        child: Material(
+          color: theme.colorScheme.surface,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: SafeArea(
+            top: false,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
               child: Form(
                 key: _formKey,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      isEditing ? 'Editar movimiento' : 'Registrar movimiento',
-                      style: Theme.of(context).textTheme.titleLarge,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            isEditing
+                                ? 'Editar movimiento'
+                                : 'Registrar movimiento',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Cerrar',
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 14),
                     TextFormField(
                       key: ValueKey(
                         isEditing
@@ -119,7 +142,12 @@ class _MovementFormSheetState extends State<MovementFormSheet> {
                             : 'new-movement-title',
                       ),
                       controller: _titleController,
-                      decoration: const InputDecoration(labelText: 'Título'),
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        labelText: 'Título',
+                        hintText: 'Ej. Pago de transporte',
+                        prefixIcon: Icon(Icons.edit_outlined),
+                      ),
                       textInputAction: TextInputAction.next,
                       validator: (value) =>
                           value == null || value.trim().isEmpty
@@ -134,7 +162,12 @@ class _MovementFormSheetState extends State<MovementFormSheet> {
                             : 'new-movement-category',
                       ),
                       controller: _categoryController,
-                      decoration: const InputDecoration(labelText: 'Categoría'),
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        labelText: 'Categoría',
+                        hintText: 'Ej. Alimentación',
+                        prefixIcon: Icon(Icons.category_outlined),
+                      ),
                       textInputAction: TextInputAction.next,
                       validator: (value) =>
                           value == null || value.trim().isEmpty
@@ -149,10 +182,16 @@ class _MovementFormSheetState extends State<MovementFormSheet> {
                             : 'new-movement-amount',
                       ),
                       controller: _amountController,
-                      decoration: const InputDecoration(labelText: 'Monto'),
+                      decoration: const InputDecoration(
+                        labelText: 'Monto',
+                        hintText: '0.00',
+                        prefixText: 'S/ ',
+                        prefixIcon: Icon(Icons.payments_outlined),
+                      ),
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
+                      textInputAction: TextInputAction.done,
                       validator: (value) {
                         final amount = double.tryParse(value?.trim() ?? '');
                         if (amount == null || !amount.isFinite || amount <= 0) {
@@ -165,6 +204,11 @@ class _MovementFormSheetState extends State<MovementFormSheet> {
                       },
                     ),
                     const SizedBox(height: 16),
+                    Text(
+                      'Tipo de movimiento',
+                      style: theme.textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 8),
                     SegmentedButton<MovementType>(
                       segments: const [
                         ButtonSegment(
@@ -179,6 +223,7 @@ class _MovementFormSheetState extends State<MovementFormSheet> {
                         ),
                       ],
                       selected: {_type},
+                      showSelectedIcon: true,
                       onSelectionChanged: (selection) =>
                           setState(() => _type = selection.first),
                     ),
@@ -188,22 +233,30 @@ class _MovementFormSheetState extends State<MovementFormSheet> {
                       onPressed: _selectDate,
                       icon: const Icon(Icons.calendar_today_outlined),
                       label: Text(_dateLabel(_date)),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        alignment: Alignment.centerLeft,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 18),
                     Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: const Text('Cancelar'),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                            child: const Text('Cancelar'),
+                          ),
                         ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: 120,
-                          child: FilledButton(
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton.icon(
                             onPressed: _save,
-                            child: const Text('Guardar'),
+                            icon: const Icon(Icons.check_rounded),
+                            label: const Text('Guardar'),
                           ),
                         ),
                       ],

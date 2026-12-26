@@ -132,4 +132,19 @@ void main() {
     );
     expect(calls, 2);
   });
+
+  test('consulta agrega clave única para evitar caché', () async {
+    Uri? requestedUri;
+    final repository = ExchangeRateRepository(
+      client: MockClient((request) async {
+        requestedUri = request.url;
+        return http.Response(validExchangeJson(), 200);
+      }),
+    );
+
+    await repository.fetchPenToUsd();
+
+    expect(requestedUri, isNotNull);
+    expect(requestedUri!.queryParameters['_'], isNotEmpty);
+  });
 }

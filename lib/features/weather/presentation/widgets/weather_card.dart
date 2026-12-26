@@ -8,6 +8,15 @@ import '../blocs/weather/weather_state.dart';
 class WeatherCard extends StatelessWidget {
   const WeatherCard({super.key});
 
+  String _formatObservedAt(DateTime observedAt) {
+    final localDate = observedAt.toLocal();
+    final day = localDate.day.toString().padLeft(2, '0');
+    final month = localDate.month.toString().padLeft(2, '0');
+    final hour = localDate.hour.toString().padLeft(2, '0');
+    final minute = localDate.minute.toString().padLeft(2, '0');
+    return '$day/$month/${localDate.year} · $hour:$minute';
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<WeatherBloc, WeatherState>(
@@ -76,12 +85,27 @@ class WeatherCard extends StatelessWidget {
                               '${cachedAt == null ? '' : ' · ${cachedAt.toLocal()}'}',
                             ),
                           ),
-                        Text(
-                          '${weather.temperatureC.toStringAsFixed(1)} °C',
-                          key: const Key('weather-temperature'),
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${weather.temperatureC.toStringAsFixed(1)} °C',
+                                key: const Key('weather-temperature'),
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            IconButton.outlined(
+                              tooltip: 'Actualizar clima',
+                              key: const Key('weather-refresh-button'),
+                              onPressed: () => context.read<WeatherBloc>().add(
+                                const WeatherRequested(),
+                              ),
+                              icon: const Icon(Icons.refresh_rounded),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 4),
                         Text(weather.condition),
@@ -91,6 +115,14 @@ class WeatherCard extends StatelessWidget {
                         ),
                         Text(
                           'Viento: ${weather.windSpeedKmh.toStringAsFixed(1)} km/h',
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Observado: ${_formatObservedAt(weather.observedAt)}',
+                          key: const Key('weather-observed-at'),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                         if (isCached) ...[
                           const SizedBox(height: 8),

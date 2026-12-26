@@ -8,6 +8,35 @@ import '../blocs/exchange/exchange_state.dart';
 class ExchangeCard extends StatelessWidget {
   const ExchangeCard({super.key});
 
+  String _formatUpdatedAt(DateTime dateTime) {
+    final localDate = dateTime.toLocal();
+    final now = DateTime.now();
+    final difference = now.difference(localDate);
+
+    if (difference.inSeconds >= 0 && difference.inMinutes < 1) {
+      return 'hace menos de un minuto';
+    }
+    if (difference.inMinutes >= 0 && difference.inHours < 1) {
+      return 'hace ${difference.inMinutes} minutos';
+    }
+    if (difference.inHours >= 0 && difference.inHours < 24) {
+      return 'hace ${difference.inHours} horas';
+    }
+
+    final hour = localDate.hour.toString().padLeft(2, '0');
+    final minute = localDate.minute.toString().padLeft(2, '0');
+    return 'el ${localDate.day}/${localDate.month}/${localDate.year} a las $hour:$minute';
+  }
+
+  String _formatExactUpdatedAt(DateTime dateTime) {
+    final localDate = dateTime.toLocal();
+    final day = localDate.day.toString().padLeft(2, '0');
+    final month = localDate.month.toString().padLeft(2, '0');
+    final hour = localDate.hour.toString().padLeft(2, '0');
+    final minute = localDate.minute.toString().padLeft(2, '0');
+    return '${localDate.year}-$month-$day · $hour:$minute';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -54,15 +83,41 @@ class ExchangeCard extends StatelessWidget {
                   ExchangeReady(:final rate) => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '1 PEN = ${rate.rate.toStringAsFixed(4)} USD',
-                        key: const Key('exchange-rate'),
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '1 PEN = ${rate.rate.toStringAsFixed(4)} USD',
+                              key: const Key('exchange-rate'),
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          IconButton.outlined(
+                            tooltip: 'Actualizar tipo de cambio',
+                            key: const Key('exchange-refresh-button'),
+                            onPressed: () => context.read<ExchangeBloc>().add(
+                              const ExchangeRequested(),
+                            ),
+                            icon: const Icon(Icons.refresh_rounded),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 4),
-                      Text('Actualización: ${rate.updatedAt.toLocal()}'),
+                      Text(
+                        'Actualización: ${_formatUpdatedAt(rate.updatedAt)}',
+                        key: const Key('exchange-updated-at'),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Fuente: ExchangeRate-API · ${_formatExactUpdatedAt(rate.updatedAt)}',
+                        key: const Key('exchange-source'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ],
                   ),
                   ExchangeFailure(:final failure) => Column(

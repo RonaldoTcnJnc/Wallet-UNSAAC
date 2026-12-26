@@ -164,7 +164,7 @@ void main() {
 
     expect(
       find.byKey(const Key('wallet-empty-state'), skipOffstage: false),
-      findsWidgets,
+      findsOneWidget,
     );
   });
 

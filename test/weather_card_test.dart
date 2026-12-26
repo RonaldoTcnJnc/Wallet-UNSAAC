@@ -47,6 +47,8 @@ void main() {
 
     expect(find.byKey(const Key('weather-temperature')), findsOneWidget);
     expect(find.text('18.0 °C'), findsOneWidget);
+    expect(find.byKey(const Key('weather-refresh-button')), findsOneWidget);
+    expect(find.byKey(const Key('weather-observed-at')), findsOneWidget);
   });
 
   testWidgets('error muestra mensaje y permite reintentar', (tester) async {

@@ -31,6 +31,7 @@ class OpenMeteoWeatherRepository implements WeatherRepository {
         'current':
             'temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code',
         'timezone': ApiConfig.timezone,
+        '_': DateTime.now().microsecondsSinceEpoch.toString(),
       },
     );
 
@@ -62,6 +63,11 @@ class OpenMeteoWeatherRepository implements WeatherRepository {
           'Sin conexión con el servicio externo.',
         );
       }
+    } catch (_) {
+      throw const WeatherException(
+        WeatherFailureReason.unknown,
+        'No fue posible procesar la respuesta del clima.',
+      );
     }
   }
 
@@ -74,6 +80,7 @@ class OpenMeteoWeatherRepository implements WeatherRepository {
     }
 
     final headers = <String, String>{'Accept': 'application/json'};
+
     if (_apiKey.isNotEmpty) {
       headers['Authorization'] = 'Bearer $_apiKey';
     }

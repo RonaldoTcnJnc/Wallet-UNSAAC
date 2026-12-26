@@ -58,6 +58,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: Colors.transparent,
       builder: (_) => MovementFormSheet(movement: movement),
     );
     if (updatedMovement != null && mounted) {
@@ -70,6 +71,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: Colors.transparent,
       builder: (_) => MovementFormSheet(initialType: type),
     );
     if (movement != null && mounted) {
@@ -300,7 +302,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
               key: const Key('wallet-movements-list'),
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
               itemCount: selection.movements.isEmpty
-                  ? 3
+                  ? 2
                   : selection.movements.length + 2,
               findChildIndexCallback: (key) {
                 if (key is ValueKey<String>) {

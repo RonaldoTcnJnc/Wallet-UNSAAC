@@ -53,8 +53,14 @@ class ExchangeRateRepository implements ExchangeRepository {
   }
 
   Future<ExchangeRate> _request(Uri uri) async {
+    final cacheBustedUri = uri.replace(
+      queryParameters: {
+        ...uri.queryParameters,
+        '_': DateTime.now().microsecondsSinceEpoch.toString(),
+      },
+    );
     final response = await _client
-        .get(uri, headers: const {'Accept': 'application/json'})
+        .get(cacheBustedUri, headers: const {'Accept': 'application/json'})
         .timeout(const Duration(seconds: 8));
 
     switch (response.statusCode) {

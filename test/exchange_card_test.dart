@@ -45,6 +45,9 @@ void main() {
 
     expect(find.byKey(const Key('exchange-rate')), findsOneWidget);
     expect(find.text('1 PEN = 0.2685 USD'), findsOneWidget);
+    expect(find.byKey(const Key('exchange-refresh-button')), findsOneWidget);
+    expect(find.byKey(const Key('exchange-updated-at')), findsOneWidget);
+    expect(find.byKey(const Key('exchange-source')), findsOneWidget);
   });
 
   testWidgets('error muestra mensaje y permite reintentar', (tester) async {
