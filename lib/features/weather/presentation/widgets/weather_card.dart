@@ -51,27 +51,60 @@ class WeatherCard extends StatelessWidget {
                       child: CircularProgressIndicator(),
                     ),
                   ),
-                  WeatherReady(:final weather) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${weather.temperatureC.toStringAsFixed(1)} °C',
-                        key: const Key('weather-temperature'),
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
+                  WeatherReady(
+                    :final weather,
+                    :final isCached,
+                    :final cachedAt,
+                  ) =>
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (isCached)
+                          Container(
+                            key: const Key('weather-stale-banner'),
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.secondaryContainer,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'Datos en caché · desactualizados'
+                              '${cachedAt == null ? '' : ' · ${cachedAt.toLocal()}'}',
+                            ),
+                          ),
+                        Text(
+                          '${weather.temperatureC.toStringAsFixed(1)} °C',
+                          key: const Key('weather-temperature'),
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(weather.condition),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Humedad: ${weather.relativeHumidityPercent.toStringAsFixed(0)}%',
-                      ),
-                      Text(
-                        'Viento: ${weather.windSpeedKmh.toStringAsFixed(1)} km/h',
-                      ),
-                    ],
-                  ),
+                        const SizedBox(height: 4),
+                        Text(weather.condition),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Humedad: ${weather.relativeHumidityPercent.toStringAsFixed(0)}%',
+                        ),
+                        Text(
+                          'Viento: ${weather.windSpeedKmh.toStringAsFixed(1)} km/h',
+                        ),
+                        if (isCached) ...[
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            key: const Key('weather-retry-button'),
+                            onPressed: () => context.read<WeatherBloc>().add(
+                              const WeatherRetryRequested(),
+                            ),
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: const Text('Reintentar'),
+                          ),
+                        ],
+                      ],
+                    ),
                   WeatherFailure(:final failure) => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

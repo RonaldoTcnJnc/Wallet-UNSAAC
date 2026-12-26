@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:wallet_unsaac/app.dart';
 import 'package:wallet_unsaac/core/config/firebase_bootstrap.dart';
 import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
+import 'package:wallet_unsaac/features/weather/data/cache/weather_cache.dart';
 
 /// Punto de entrada de Wallet UNSAAC.
 ///
@@ -18,11 +19,13 @@ Future<void> main() async {
   final themePreferences = await SharedPreferencesThemePreferences.create();
   final initialThemeMode = await themePreferences.loadMode();
   final firebaseStatus = await FirebaseBootstrap.initialize();
+  final weatherCache = await SharedPreferencesWeatherCache.create();
   runApp(
     WalletApp(
       firebaseStatus: firebaseStatus,
       themePreferences: themePreferences,
       initialThemeMode: initialThemeMode,
+      weatherCache: weatherCache,
     ),
   );
 }

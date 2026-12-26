@@ -216,7 +216,7 @@ y la captura de la ejecución aprobada en
 | Flutter / Dart | Flutter 3.47.9 · Dart 3.13.7 (canal estable) |
 | Rama | `sesion-07` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 125 pruebas aprobadas con las pruebas REST |
+| `flutter test` | 130 pruebas aprobadas con caché y pruebas REST |
 | `npm run test:rules` | 4 pruebas aprobadas en Firestore Emulator |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
@@ -549,3 +549,14 @@ Se agregó ExchangeRate-API como segunda fuente pública sin clave para consulta
 - Interfaz: `ExchangeCard` con estados inicial, carga, éxito y error.
 - Separa completamente la API externa de `MovementsBloc`, `WalletRepository` y Firestore.
 - No contiene API keys ni credenciales.
+
+## Sesión 7, Reto 2: caché de la última respuesta
+
+La tarjeta de clima conserva la última respuesta válida mediante `SharedPreferences`.
+
+- Se guardan solamente los campos seguros de `Weather` y la fecha de caché.
+- Ante una falla de red, timeout o servidor, se muestra el dato anterior con la marca «Datos en caché · desactualizados».
+- Si no existe caché válida, se conserva el estado de error y el botón «Reintentar».
+- Una caché corrupta se valida y se elimina sin propagar excepciones.
+- No se guardan API keys, tokens de autorización, contraseñas ni datos financieros.
+- Las claves de API se reciben mediante `--dart-define`; persistirlas no las protege y puede exponerlas al inspeccionar preferencias.

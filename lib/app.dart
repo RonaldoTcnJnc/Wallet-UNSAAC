@@ -20,6 +20,7 @@ import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_event.
 import 'package:wallet_unsaac/features/auth/domain/entities/auth_user.dart';
 import 'package:wallet_unsaac/features/auth/presentation/bloc/auth_state.dart';
 import 'package:wallet_unsaac/features/weather/data/repositories/open_meteo_weather_repository.dart';
+import 'package:wallet_unsaac/features/weather/data/cache/weather_cache.dart';
 import 'package:wallet_unsaac/features/weather/domain/repositories/weather_repository.dart';
 import 'package:wallet_unsaac/features/weather/presentation/blocs/weather/weather_bloc.dart';
 import 'package:wallet_unsaac/features/exchange/data/exchange_rate_repository.dart';
@@ -46,6 +47,7 @@ class WalletApp extends StatefulWidget {
     this.authRepository,
     this.weatherRepository,
     this.exchangeRepository,
+    this.weatherCache,
   });
 
   final FirebaseStatus firebaseStatus;
@@ -55,6 +57,7 @@ class WalletApp extends StatefulWidget {
   final AuthRepository? authRepository;
   final WeatherRepository? weatherRepository;
   final ExchangeRepository? exchangeRepository;
+  final WeatherCache? weatherCache;
 
   @override
   State<WalletApp> createState() => _WalletAppState();
@@ -123,7 +126,10 @@ class _WalletAppState extends State<WalletApp> {
                   ..add(const AuthStarted()),
           ),
           BlocProvider(
-            create: (context) => WeatherBloc(context.read<WeatherRepository>()),
+            create: (context) => WeatherBloc(
+              context.read<WeatherRepository>(),
+              cache: widget.weatherCache,
+            ),
           ),
           BlocProvider(
             create: (context) =>

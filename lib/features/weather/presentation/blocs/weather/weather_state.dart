@@ -19,12 +19,14 @@ final class WeatherLoading extends WeatherState {
 }
 
 final class WeatherReady extends WeatherState {
-  const WeatherReady(this.weather);
+  const WeatherReady(this.weather, {this.isCached = false, this.cachedAt});
 
   final Weather weather;
+  final bool isCached;
+  final DateTime? cachedAt;
 
   @override
-  List<Object?> get props => [weather];
+  List<Object?> get props => [weather, isCached, cachedAt];
 }
 
 final class WeatherFailure extends WeatherState {
