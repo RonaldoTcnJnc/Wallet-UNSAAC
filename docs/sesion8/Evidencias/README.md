@@ -19,6 +19,13 @@ La evidencia técnica corresponde a:
 - pestaña Panel en el shell;
 - pruebas unitarias de la calculadora y pruebas de widget del panel.
 
+## Reto 1
+
+- Serie de `DailyBalance` calculada en el dominio.
+- Agrupación diaria normalizada y saldo acumulado desde cero dentro del período.
+- `LineChart` integrado al panel con estado vacío.
+- Pruebas unitarias para serie vacía, acumulado diario, misma fecha y rango.
+
 ## Alcance de esta evidencia
 
 Este registro documenta la implementación base de Sesión 8. Los capturas visuales y las evidencias de demo E3 pueden agregarse después de ejecutar la aplicación en un entorno gráfico.

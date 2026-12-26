@@ -92,6 +92,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 _CategoryChart(data: data),
                 const SizedBox(height: 16),
                 _MonthlyChart(data: data),
+                const SizedBox(height: 16),
+                _DailyBalanceChart(data: data),
               ],
             ),
           ),
@@ -528,6 +530,113 @@ class _EmptyChartCard extends StatelessWidget {
             Text(title, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
             Text(message),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DailyBalanceChart extends StatelessWidget {
+  const _DailyBalanceChart({required this.data});
+
+  final DashboardData data;
+
+  @override
+  Widget build(BuildContext context) {
+    if (data.dailyBalances.isEmpty) {
+      return const _EmptyChartCard(
+        title: 'Saldo acumulado',
+        message: 'No hay movimientos para calcular el saldo diario',
+      );
+    }
+
+    final spots = data.dailyBalances.asMap().entries.map((entry) {
+      return FlSpot(entry.key.toDouble(), entry.value.balance);
+    }).toList();
+
+    final balances = data.dailyBalances.map((point) => point.balance).toList();
+    var minY = balances.reduce((a, b) => a < b ? a : b);
+    var maxY = balances.reduce((a, b) => a > b ? a : b);
+    if (minY == maxY) {
+      minY -= 1;
+      maxY += 1;
+    } else {
+      final margin = (maxY - minY) * 0.15;
+      minY -= margin;
+      maxY += margin;
+    }
+
+    return Card(
+      key: const Key('dashboard-daily-balance-chart'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Saldo acumulado',
+              key: const Key('dashboard-daily-balance-title'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 240,
+              child: LineChart(
+                LineChartData(
+                  minY: minY,
+                  maxY: maxY,
+                  gridData: const FlGridData(drawVerticalLine: false),
+                  borderData: FlBorderData(show: false),
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: spots,
+                      isCurved: false,
+                      barWidth: 3,
+                      color: Theme.of(context).colorScheme.primary,
+                      dotData: FlDotData(show: data.dailyBalances.length < 20),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: 0.12),
+                      ),
+                    ),
+                  ],
+                  titlesData: FlTitlesData(
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    leftTitles: const AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 48,
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 30,
+                        getTitlesWidget: (value, meta) {
+                          final index = value.toInt();
+                          if (index < 0 || index >= data.dailyBalances.length) {
+                            return const SizedBox.shrink();
+                          }
+                          final date = data.dailyBalances[index].date;
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text('${date.day}/${date.month}'),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

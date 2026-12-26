@@ -706,3 +706,18 @@ El panel evita recalcular fuera del cambio de resumen o filtro, pasa datos agreg
 - [ ] Demo funcional de cinco minutos ensayada.
 - [ ] Evidencia de ejecución en modo profile.
 - [ ] Brechas y plan de cierre final documentados.
+
+## Reto 1: saldo acumulado por día
+
+- La serie usa `DailyBalance` y `DashboardCalculator.buildDailyBalance`.
+- Los movimientos se filtran primero por tipo y rango activo.
+- Las fechas se normalizan al inicio del día y se agrupan por esa fecha.
+- El saldo acumulado parte desde cero dentro del período mostrado:
+
+```text
+saldoDelDía = saldoAnterior + ingresosDelDía - egresosDelDía
+```
+
+- Los días sin movimientos no reciben puntos adicionales; la serie mantiene únicamente los días con movimientos filtrados.
+- `LineChart` muestra el estado vacío si no existen movimientos coincidentes.
+- La gráfica usa datos agregados y no modifica Firestore ni el saldo financiero de la billetera.

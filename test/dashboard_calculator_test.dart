@@ -301,6 +301,121 @@ void main() {
       expect(result.categories.single.category, 'Sin categoría');
       expect(result.categories.single.count, 1);
     });
+
+    test('Reto 1: devuelve serie diaria vacía sin movimientos', () {
+      final result = DashboardCalculator.buildDailyBalance(
+        const WalletSummary(movements: []),
+      );
+
+      expect(result, isEmpty);
+    });
+
+    test('Reto 1: acumula ingresos y egresos por día', () {
+      final summary = WalletSummary(
+        movements: [
+          _movement(
+            '1',
+            'Ingreso',
+            'Trabajo',
+            100,
+            MovementType.income,
+            DateTime(2026, 1, 1, 10),
+          ),
+          _movement(
+            '2',
+            'Gasto',
+            'Comida',
+            30,
+            MovementType.expense,
+            DateTime(2026, 1, 2, 14),
+          ),
+          _movement(
+            '3',
+            'Ingreso',
+            'Beca',
+            50,
+            MovementType.income,
+            DateTime(2026, 1, 3, 9),
+          ),
+        ],
+      );
+
+      final result = DashboardCalculator.buildDailyBalance(summary);
+
+      expect(result.map((point) => point.balance).toList(), [100, 70, 120]);
+      expect(result.map((point) => point.date.day).toList(), [1, 2, 3]);
+    });
+
+    test('Reto 1: agrupa movimientos del mismo día', () {
+      final summary = WalletSummary(
+        movements: [
+          _movement(
+            '1',
+            'Ingreso',
+            'Trabajo',
+            100,
+            MovementType.income,
+            DateTime(2026, 1, 5, 8),
+          ),
+          _movement(
+            '2',
+            'Gasto',
+            'Comida',
+            25,
+            MovementType.expense,
+            DateTime(2026, 1, 5, 18),
+          ),
+        ],
+      );
+
+      final result = DashboardCalculator.buildDailyBalance(summary);
+
+      expect(result, hasLength(1));
+      expect(result.single.date, DateTime(2026, 1, 5));
+      expect(result.single.balance, 75);
+    });
+
+    test('Reto 1: aplica filtro de rango a la serie diaria', () {
+      final summary = WalletSummary(
+        movements: [
+          _movement(
+            '1',
+            'Fuera',
+            'Trabajo',
+            100,
+            MovementType.income,
+            DateTime(2026, 1, 1),
+          ),
+          _movement(
+            '2',
+            'Dentro',
+            'Trabajo',
+            200,
+            MovementType.income,
+            DateTime(2026, 1, 10),
+          ),
+          _movement(
+            '3',
+            'Fuera',
+            'Comida',
+            40,
+            MovementType.expense,
+            DateTime(2026, 1, 31),
+          ),
+        ],
+      );
+
+      final result = DashboardCalculator.buildDailyBalance(
+        summary,
+        filter: DashboardFilter(
+          startDate: DateTime(2026, 1, 10),
+          endDate: DateTime(2026, 1, 10),
+        ),
+      );
+
+      expect(result, hasLength(1));
+      expect(result.single.balance, 200);
+    });
   });
 }
 

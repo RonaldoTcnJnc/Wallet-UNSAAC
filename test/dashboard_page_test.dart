@@ -31,6 +31,7 @@ void main() {
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byKey(const Key('dashboard-monthly-chart')), findsOneWidget);
+    expect(find.text('Saldo acumulado'), findsWidgets);
   });
 
   testWidgets('el filtro por egresos actualiza los indicadores', (
@@ -78,6 +79,11 @@ void main() {
     expect(find.text('No hay categorías para mostrar'), findsOneWidget);
     expect(
       find.text('No hay movimientos mensuales para mostrar'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('dashboard-monthly-chart')), findsNothing);
+    expect(
+      find.text('No hay movimientos para calcular el saldo diario'),
       findsOneWidget,
     );
   });

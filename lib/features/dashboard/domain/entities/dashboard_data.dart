@@ -61,6 +61,16 @@ class MonthlyTotal extends Equatable {
   List<Object?> get props => [year, month, income, expense];
 }
 
+class DailyBalance extends Equatable {
+  const DailyBalance({required this.date, required this.balance});
+
+  final DateTime date;
+  final double balance;
+
+  @override
+  List<Object?> get props => [date, balance];
+}
+
 class DashboardData extends Equatable {
   const DashboardData({
     required this.income,
@@ -69,6 +79,7 @@ class DashboardData extends Equatable {
     required this.movementCount,
     required this.categories,
     required this.months,
+    required this.dailyBalances,
   });
 
   const DashboardData.empty()
@@ -77,7 +88,8 @@ class DashboardData extends Equatable {
       balance = 0,
       movementCount = 0,
       categories = const [],
-      months = const [];
+      months = const [],
+      dailyBalances = const [];
 
   final double income;
   final double expense;
@@ -85,6 +97,7 @@ class DashboardData extends Equatable {
   final int movementCount;
   final List<CategoryTotal> categories;
   final List<MonthlyTotal> months;
+  final List<DailyBalance> dailyBalances;
 
   @override
   List<Object?> get props => [
@@ -94,47 +107,87 @@ class DashboardData extends Equatable {
     movementCount,
     categories,
     months,
+    dailyBalances,
   ];
 }
 
 abstract final class DashboardCalculator {
+  static List<Movement> _filteredMovements(
+    WalletSummary summary,
+    DashboardFilter filter,
+  ) => summary.movements.where((movement) {
+    final matchesType = switch (filter.type) {
+      DashboardTypeFilter.all => true,
+      DashboardTypeFilter.income => movement.type == MovementType.income,
+      DashboardTypeFilter.expense => movement.type == MovementType.expense,
+    };
+
+    if (!matchesType) return false;
+
+    if (filter.startDate != null) {
+      final start = DateTime(
+        filter.startDate!.year,
+        filter.startDate!.month,
+        filter.startDate!.day,
+      );
+      if (movement.date.isBefore(start)) return false;
+    }
+
+    if (filter.endDate != null) {
+      final end = DateTime(
+        filter.endDate!.year,
+        filter.endDate!.month,
+        filter.endDate!.day,
+        23,
+        59,
+        59,
+        999,
+      );
+      if (movement.date.isAfter(end)) return false;
+    }
+
+    return true;
+  }).toList();
+
+  static List<DailyBalance> buildDailyBalance(
+    WalletSummary summary, {
+    DashboardFilter filter = const DashboardFilter(),
+  }) {
+    final movements = _filteredMovements(summary, filter)
+      ..sort((a, b) => a.date.compareTo(b.date));
+    if (movements.isEmpty) return const [];
+
+    final totalsByDay = <DateTime, double>{};
+    for (final movement in movements) {
+      final day = DateTime(
+        movement.date.year,
+        movement.date.month,
+        movement.date.day,
+      );
+      totalsByDay.update(
+        day,
+        (balance) => balance + movement.signedAmount,
+        ifAbsent: () => movement.signedAmount,
+      );
+    }
+
+    var accumulated = 0.0;
+    final balances = <DailyBalance>[];
+    final days = totalsByDay.keys.toList()..sort((a, b) => a.compareTo(b));
+
+    for (final day in days) {
+      accumulated += totalsByDay[day] ?? 0;
+      balances.add(DailyBalance(date: day, balance: accumulated));
+    }
+
+    return List.unmodifiable(balances);
+  }
+
   static DashboardData build(
     WalletSummary summary, {
     DashboardFilter filter = const DashboardFilter(),
   }) {
-    final movements = summary.movements.where((movement) {
-      final matchesType = switch (filter.type) {
-        DashboardTypeFilter.all => true,
-        DashboardTypeFilter.income => movement.type == MovementType.income,
-        DashboardTypeFilter.expense => movement.type == MovementType.expense,
-      };
-
-      if (!matchesType) return false;
-
-      if (filter.startDate != null) {
-        final start = DateTime(
-          filter.startDate!.year,
-          filter.startDate!.month,
-          filter.startDate!.day,
-        );
-        if (movement.date.isBefore(start)) return false;
-      }
-
-      if (filter.endDate != null) {
-        final end = DateTime(
-          filter.endDate!.year,
-          filter.endDate!.month,
-          filter.endDate!.day,
-          23,
-          59,
-          59,
-          999,
-        );
-        if (movement.date.isAfter(end)) return false;
-      }
-
-      return true;
-    }).toList();
+    final movements = _filteredMovements(summary, filter);
 
     if (movements.isEmpty) return const DashboardData.empty();
 
@@ -212,6 +265,7 @@ abstract final class DashboardCalculator {
       movementCount: movements.length,
       categories: List.unmodifiable(categories),
       months: List.unmodifiable(months),
+      dailyBalances: buildDailyBalance(summary, filter: filter),
     );
   }
 }
