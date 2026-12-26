@@ -642,3 +642,67 @@ Las capturas y respuestas verificables están en `../Sesion7/Evidencias/`.
 - [x] Pruebas de repositorio, BLoC y tarjeta.
 - [x] `flutter analyze` y pruebas en verde.
 - [x] README y evidencias preparados.
+
+## Sesión 8: Panel y gráficas
+
+### Arquitectura del dashboard
+
+- `DashboardCalculator` recibe `WalletSummary` y `DashboardFilter` y devuelve `DashboardData`.
+- El cálculo está separado de Flutter, `fl_chart`, Firestore y HTTP.
+- El panel aplica primero el filtro por tipo y rango de fechas, y después agrega los movimientos.
+- `DashboardPage` escucha el mismo `MovementsBloc` usado por la billetera, sin crear otra fuente de datos.
+- Las categorías se ordenan de mayor a menor y los meses se presentan en orden cronológico.
+
+### Indicadores y visualizaciones
+
+- Indicadores: ingresos, egresos, saldo y cantidad de movimientos filtrados.
+- Filtro por tipo: todos, ingresos o egresos.
+- Filtro por rango de fechas con fechas inclusivas.
+- `PieChart`: distribución de totales por categoría y leyenda con montos.
+- `BarChart`: ingresos y egresos por año-mes, con eje Y desde cero y margen visual.
+- Estados de carga, error, vacío y datos válidos.
+- Pestaña **Panel** integrada en el shell junto a Billetera, Perfil y Ajustes.
+
+### Dependencia de gráficas
+
+La sesión utiliza una sola librería de visualización:
+
+```yaml
+dependencies:
+  fl_chart: ^1.3.0
+```
+
+### Rendimiento
+
+El panel evita recalcular fuera del cambio de resumen o filtro, pasa datos agregados a las gráficas y no crea controladores dentro de `build`. Las optimizaciones adicionales requieren medición con perfil antes de aplicarse.
+
+### Pruebas
+
+- `test/dashboard_calculator_test.dart`: totales, orden, meses, filtros y resumen vacío.
+- `test/dashboard_page_test.dart`: indicadores, gráficas, filtro por egresos, vacío y error.
+- Evidencia consolidada: `docs/sesion8/Evidencias/flutter_verify.txt`.
+
+### Verificación actual
+
+| Verificación | Resultado |
+|---|---|
+| `flutter analyze` | Sin observaciones |
+| `flutter test` | 147 pruebas aprobadas |
+| Dashboard base | Implementado |
+| Navegación Panel | Implementada |
+| Evidencias técnicas | Documentadas |
+
+### Checklist D4/E3
+
+- [x] Servicio REST de Sesión 7 integrado.
+- [x] Panel con indicadores.
+- [x] Gráfica circular por categoría.
+- [x] Gráfico de barras por mes.
+- [x] Filtros por tipo y fecha.
+- [x] Estados vacío y error.
+- [x] Pruebas de cálculo y widget.
+- [x] `flutter analyze` y pruebas verdes.
+- [ ] Capturas visuales finales del panel.
+- [ ] Demo funcional de cinco minutos ensayada.
+- [ ] Evidencia de ejecución en modo profile.
+- [ ] Brechas y plan de cierre final documentados.
