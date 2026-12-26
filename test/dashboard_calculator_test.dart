@@ -1,0 +1,321 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wallet_unsaac/features/dashboard/domain/entities/dashboard_data.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
+
+void main() {
+  group('DashboardCalculator', () {
+    test('calcula ingresos, egresos, saldo y conteo', () {
+      final summary = WalletSummary(
+        movements: [
+          _movement(
+            '1',
+            'Sueldo',
+            'Trabajo',
+            1000,
+            MovementType.income,
+            DateTime(2026, 1, 5),
+          ),
+          _movement(
+            '2',
+            'Bono',
+            'Trabajo',
+            500,
+            MovementType.income,
+            DateTime(2026, 1, 12),
+          ),
+          _movement(
+            '3',
+            'Almuerzo',
+            'Alimentación',
+            200,
+            MovementType.expense,
+            DateTime(2026, 1, 15),
+          ),
+          _movement(
+            '4',
+            'Bus',
+            'Transporte',
+            50,
+            MovementType.expense,
+            DateTime(2026, 1, 20),
+          ),
+        ],
+      );
+
+      final result = DashboardCalculator.build(summary);
+
+      expect(result.income, 1500);
+      expect(result.expense, 250);
+      expect(result.balance, 1250);
+      expect(result.movementCount, 4);
+    });
+
+    test('ordena categorías de mayor a menor y conserva conteo', () {
+      final summary = WalletSummary(
+        movements: [
+          _movement(
+            '1',
+            'Sueldo',
+            'Trabajo',
+            1000,
+            MovementType.income,
+            DateTime(2026, 1, 5),
+          ),
+          _movement(
+            '2',
+            'Almuerzo',
+            'Alimentación',
+            200,
+            MovementType.expense,
+            DateTime(2026, 1, 6),
+          ),
+          _movement(
+            '3',
+            'Cena',
+            'Alimentación',
+            300,
+            MovementType.expense,
+            DateTime(2026, 1, 7),
+          ),
+        ],
+      );
+
+      final result = DashboardCalculator.build(summary);
+
+      expect(result.categories.first.category, 'Trabajo');
+      expect(result.categories.first.total, 1000);
+      expect(result.categories.first.count, 1);
+      expect(result.categories.last.category, 'Alimentación');
+      expect(result.categories.last.total, 500);
+      expect(result.categories.last.count, 2);
+    });
+
+    test('agrupa meses cronológicamente', () {
+      final summary = WalletSummary(
+        movements: [
+          _movement(
+            '1',
+            'Enero',
+            'Trabajo',
+            100,
+            MovementType.income,
+            DateTime(2026, 1, 5),
+          ),
+          _movement(
+            '2',
+            'Diciembre',
+            'Trabajo',
+            80,
+            MovementType.income,
+            DateTime(2025, 12, 5),
+          ),
+          _movement(
+            '3',
+            'Febrero',
+            'Comida',
+            20,
+            MovementType.expense,
+            DateTime(2026, 2, 5),
+          ),
+        ],
+      );
+
+      final result = DashboardCalculator.build(summary);
+
+      expect(result.months.map((month) => '${month.year}-${month.month}'), [
+        '2025-12',
+        '2026-1',
+        '2026-2',
+      ]);
+    });
+
+    test('filtra por tipo de movimiento', () {
+      final summary = WalletSummary(
+        movements: [
+          _movement(
+            '1',
+            'Sueldo',
+            'Trabajo',
+            1000,
+            MovementType.income,
+            DateTime(2026, 1, 5),
+          ),
+          _movement(
+            '2',
+            'Bus',
+            'Transporte',
+            50,
+            MovementType.expense,
+            DateTime(2026, 1, 6),
+          ),
+        ],
+      );
+
+      final income = DashboardCalculator.build(
+        summary,
+        filter: const DashboardFilter(type: DashboardTypeFilter.income),
+      );
+      final expense = DashboardCalculator.build(
+        summary,
+        filter: const DashboardFilter(type: DashboardTypeFilter.expense),
+      );
+
+      expect(income.income, 1000);
+      expect(income.expense, 0);
+      expect(income.movementCount, 1);
+      expect(expense.income, 0);
+      expect(expense.expense, 50);
+      expect(expense.movementCount, 1);
+    });
+
+    test('filtra por rango de fechas inclusivo', () {
+      final summary = WalletSummary(
+        movements: [
+          _movement(
+            '1',
+            'Inicio',
+            'Trabajo',
+            100,
+            MovementType.income,
+            DateTime(2026, 1, 10),
+          ),
+          _movement(
+            '2',
+            'Medio',
+            'Trabajo',
+            200,
+            MovementType.income,
+            DateTime(2026, 1, 15, 12),
+          ),
+          _movement(
+            '3',
+            'Final',
+            'Trabajo',
+            300,
+            MovementType.income,
+            DateTime(2026, 1, 20),
+          ),
+          _movement(
+            '4',
+            'Fuera',
+            'Trabajo',
+            400,
+            MovementType.income,
+            DateTime(2026, 1, 21),
+          ),
+        ],
+      );
+
+      final result = DashboardCalculator.build(
+        summary,
+        filter: DashboardFilter(
+          startDate: DateTime(2026, 1, 10),
+          endDate: DateTime(2026, 1, 20),
+        ),
+      );
+
+      expect(result.income, 600);
+      expect(result.movementCount, 3);
+    });
+
+    test('combina filtro de tipo y rango', () {
+      final summary = WalletSummary(
+        movements: [
+          _movement(
+            '1',
+            'Sueldo',
+            'Trabajo',
+            1000,
+            MovementType.income,
+            DateTime(2026, 1, 10),
+          ),
+          _movement(
+            '2',
+            'Bus',
+            'Transporte',
+            50,
+            MovementType.expense,
+            DateTime(2026, 1, 12),
+          ),
+          _movement(
+            '3',
+            'Cena',
+            'Alimentación',
+            80,
+            MovementType.expense,
+            DateTime(2026, 1, 25),
+          ),
+        ],
+      );
+
+      final result = DashboardCalculator.build(
+        summary,
+        filter: DashboardFilter(
+          type: DashboardTypeFilter.expense,
+          startDate: DateTime(2026, 1, 1),
+          endDate: DateTime(2026, 1, 31),
+        ),
+      );
+
+      expect(result.expense, 130);
+      expect(result.movementCount, 2);
+    });
+
+    test('devuelve un resumen vacío sin movimientos', () {
+      final result = DashboardCalculator.build(
+        const WalletSummary(movements: []),
+        filter: DashboardFilter(
+          startDate: DateTime(2026, 1, 1),
+          endDate: DateTime(2026, 1, 31),
+        ),
+      );
+
+      expect(result.income, 0);
+      expect(result.expense, 0);
+      expect(result.balance, 0);
+      expect(result.movementCount, 0);
+      expect(result.categories, isEmpty);
+      expect(result.months, isEmpty);
+    });
+
+    test('maneja categoría vacía y un movimiento único', () {
+      final result = DashboardCalculator.build(
+        WalletSummary(
+          movements: [
+            _movement(
+              '1',
+              'Ajuste',
+              '  ',
+              75,
+              MovementType.expense,
+              DateTime(2026, 3, 8),
+            ),
+          ],
+        ),
+      );
+
+      expect(result.expense, 75);
+      expect(result.balance, -75);
+      expect(result.movementCount, 1);
+      expect(result.categories.single.category, 'Sin categoría');
+      expect(result.categories.single.count, 1);
+    });
+  });
+}
+
+Movement _movement(
+  String id,
+  String title,
+  String category,
+  double amount,
+  MovementType type,
+  DateTime date,
+) => Movement(
+  id: id,
+  title: title,
+  category: category,
+  amount: amount,
+  type: type,
+  date: date,
+);
