@@ -10,10 +10,16 @@ import '../../domain/repositories/weather_repository.dart';
 import '../open_meteo_mapper.dart';
 
 class OpenMeteoWeatherRepository implements WeatherRepository {
-  OpenMeteoWeatherRepository({http.Client? client})
-    : _client = client ?? http.Client();
+  OpenMeteoWeatherRepository({
+    http.Client? client,
+    String? apiKey,
+    this.requireApiKey = false,
+  }) : _client = client ?? http.Client(),
+       _apiKey = apiKey ?? ApiConfig.openMeteoApiKey;
 
   final http.Client _client;
+  final String _apiKey;
+  final bool requireApiKey;
 
   @override
   Future<Weather> fetchWeather() async {
@@ -60,9 +66,16 @@ class OpenMeteoWeatherRepository implements WeatherRepository {
   }
 
   Future<Weather> _request(Uri uri) async {
+    if (requireApiKey && _apiKey.trim().isEmpty) {
+      throw const WeatherException(
+        WeatherFailureReason.unauthorized,
+        'Falta la credencial del servicio.',
+      );
+    }
+
     final headers = <String, String>{'Accept': 'application/json'};
-    if (ApiConfig.openMeteoApiKey.isNotEmpty) {
-      headers['Authorization'] = 'Bearer ${ApiConfig.openMeteoApiKey}';
+    if (_apiKey.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $_apiKey';
     }
 
     final response = await _client

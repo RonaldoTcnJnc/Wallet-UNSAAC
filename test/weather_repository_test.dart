@@ -138,4 +138,65 @@ void main() {
     );
     expect(calls, 2);
   });
+
+  test('envía Authorization Bearer cuando se inyecta una clave', () async {
+    String? authorization;
+    final repository = OpenMeteoWeatherRepository(
+      apiKey: 'test-key-not-real',
+      client: MockClient((request) async {
+        authorization = request.headers['authorization'];
+        return http.Response(validWeatherJson(), 200);
+      }),
+    );
+
+    await repository.fetchWeather();
+
+    expect(authorization, 'Bearer test-key-not-real');
+  });
+
+  test('clave requerida ausente falla sin consultar HTTP', () async {
+    var calls = 0;
+    final repository = OpenMeteoWeatherRepository(
+      apiKey: '',
+      requireApiKey: true,
+      client: MockClient((request) async {
+        calls++;
+        return http.Response(validWeatherJson(), 200);
+      }),
+    );
+
+    await expectLater(
+      repository.fetchWeather(),
+      throwsA(
+        isA<WeatherException>().having(
+          (e) => e.reason,
+          'reason',
+          WeatherFailureReason.unauthorized,
+        ),
+      ),
+    );
+    expect(calls, 0);
+  });
+
+  test('403 no reintenta', () async {
+    var calls = 0;
+    final repository = OpenMeteoWeatherRepository(
+      client: MockClient((request) async {
+        calls++;
+        return http.Response('{}', 403);
+      }),
+    );
+
+    await expectLater(
+      repository.fetchWeather(),
+      throwsA(
+        isA<WeatherException>().having(
+          (e) => e.reason,
+          'reason',
+          WeatherFailureReason.forbidden,
+        ),
+      ),
+    );
+    expect(calls, 1);
+  });
 }

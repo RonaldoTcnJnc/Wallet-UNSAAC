@@ -216,7 +216,7 @@ y la captura de la ejecución aprobada en
 | Flutter / Dart | Flutter 3.47.9 · Dart 3.13.7 (canal estable) |
 | Rama | `sesion-07` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 130 pruebas aprobadas con caché y pruebas REST |
+| `flutter test` | 133 pruebas aprobadas con autenticación, caché y REST |
 | `npm run test:rules` | 4 pruebas aprobadas en Firestore Emulator |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
@@ -560,3 +560,19 @@ La tarjeta de clima conserva la última respuesta válida mediante `SharedPrefer
 - Una caché corrupta se valida y se elimina sin propagar excepciones.
 - No se guardan API keys, tokens de autorización, contraseñas ni datos financieros.
 - Las claves de API se reciben mediante `--dart-define`; persistirlas no las protege y puede exponerlas al inspeccionar preferencias.
+
+## Sesión 7, Reto 3: servicio autenticado
+
+El repositorio REST admite una credencial opcional de un proveedor autenticado mediante `String.fromEnvironment`:
+
+```fish
+flutter run --dart-define=OPEN_METEO_API_KEY=valor_real
+```
+
+- La clave se lee desde `OPEN_METEO_API_KEY` y se envía como `Authorization: Bearer <clave>`.
+- La clave no se incluye en el repositorio, README, capturas ni logs.
+- Si el servicio exige clave y falta, se presenta un error de credencial sin llamar a la red.
+- 401 indica credencial inválida o ausente y no se reintenta automáticamente.
+- 403 indica permisos insuficientes y no se reintenta automáticamente.
+- Las claves de cliente pueden extraerse de artefactos; se deben restringir por proveedor, cuota, plataforma u origen.
+- Para secretos privilegiados se recomienda rotarlos y mantenerlos en un backend, no en Flutter.
