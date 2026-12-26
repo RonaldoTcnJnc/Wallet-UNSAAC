@@ -33,6 +33,14 @@ La evidencia técnica corresponde a:
 - Casos de cero, nuevo gasto, aumento, reducción y sin cambios cubiertos por pruebas.
 - Tarjeta visual con flecha y estado sin comparación.
 
+## Reto 3
+
+- Exportador puro de categorías agregadas a CSV.
+- Copia al portapapeles desde la interfaz del panel.
+- Escape probado para comas, comillas y saltos de línea.
+- Estado vacío deshabilita la exportación.
+- No se exportan datos personales ni movimientos individuales.
+
 ## Alcance de esta evidencia
 
 Este registro documenta la implementación base de Sesión 8. Los capturas visuales y las evidencias de demo E3 pueden agregarse después de ejecutar la aplicación en un entorno gráfico.

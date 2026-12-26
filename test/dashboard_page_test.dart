@@ -87,6 +87,12 @@ void main() {
     );
     expect(find.byKey(const Key('dashboard-monthly-chart')), findsNothing);
     expect(find.text('Sin comparación'), findsOneWidget);
+    expect(
+      tester
+          .widget<OutlinedButton>(find.byKey(const Key('dashboard-copy-csv')))
+          .onPressed,
+      isNull,
+    );
   });
 
   testWidgets('muestra estado de error y permite reintentar', (tester) async {

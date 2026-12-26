@@ -730,3 +730,13 @@ saldoDelDía = saldoAnterior + ingresosDelDía - egresosDelDía
 - Si el mes anterior es cero y aparece gasto actual, se muestra «Nuevo gasto» sin dividir por cero.
 - Si no existe mes anterior comparable, se muestra «Sin comparación».
 - La tarjeta presenta flechas ascendente, descendente o neutra y no conoce movimientos originales ni Firestore.
+
+## Reto 3: exportación del resumen a CSV
+
+- El botón «Copiar resumen CSV» copia únicamente categorías agregadas y sus totales.
+- El contenido usa encabezado `Categoria,Total`, punto decimal y dos decimales.
+- Comas, comillas y saltos de línea se escapan conforme al formato CSV.
+- No se exportan movimientos individuales, UID, correo, notas, IDs internos, datos bancarios ni secretos.
+- El exportador es puro y se encuentra separado de widgets y Firestore.
+- El botón se deshabilita cuando el filtro no produce categorías.
+- No se usa `share_plus` ni archivos temporales: la acción utiliza el portapapeles de Flutter.

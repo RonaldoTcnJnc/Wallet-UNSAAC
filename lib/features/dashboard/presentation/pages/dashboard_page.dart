@@ -1,7 +1,9 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter/services.dart';
 import 'package:wallet_unsaac/core/utils/money.dart';
+import 'package:wallet_unsaac/features/dashboard/domain/dashboard_csv_exporter.dart';
 import 'package:wallet_unsaac/features/dashboard/domain/entities/dashboard_data.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_event.dart';
@@ -85,6 +87,29 @@ class _DashboardPageState extends State<DashboardPage> {
                       endDate: range?.end,
                     );
                   }),
+                ),
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    key: const Key('dashboard-copy-csv'),
+                    onPressed: data.categories.isEmpty
+                        ? null
+                        : () async {
+                            final csv = DashboardCsvExporter.export(data);
+                            await Clipboard.setData(ClipboardData(text: csv));
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Resumen CSV copiado al portapapeles',
+                                ),
+                              ),
+                            );
+                          },
+                    icon: const Icon(Icons.copy_all_outlined),
+                    label: const Text('Copiar resumen CSV'),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 _Indicators(data: data),
