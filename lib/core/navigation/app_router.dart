@@ -13,6 +13,7 @@ import '../../features/wallet/presentation/pages/shell_scaffold.dart';
 import '../../features/wallet/presentation/pages/trash_page.dart';
 import '../../features/wallet/presentation/pages/wallet_home_page.dart';
 import '../../features/wallet/presentation/pages/settings_page.dart';
+import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import 'app_routes.dart';
 import 'go_router_refresh_stream.dart';
 
@@ -70,6 +71,15 @@ class AppRouter {
                       builder: (context, state) => const TrashPage(),
                     ),
                   ],
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppRoutes.dashboard.path,
+                  name: AppRoutes.dashboard.name,
+                  builder: (context, state) => const DashboardPage(),
                 ),
               ],
             ),
