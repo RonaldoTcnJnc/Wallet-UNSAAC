@@ -192,10 +192,13 @@ abstract final class DashboardCalculator {
     WalletSummary summary, {
     DashboardFilter filter = const DashboardFilter(),
   }) {
-    return compute(
-      (params) => _buildSync(params.summary, params.filter),
-      (summary: summary, filter: filter),
-    );
+    if (summary.movements.length <= 1000) {
+      return Future<DashboardData>.value(build(summary, filter: filter));
+    }
+    return compute((params) => _buildSync(params.summary, params.filter), (
+      summary: summary,
+      filter: filter,
+    ));
   }
 
   static DashboardData build(

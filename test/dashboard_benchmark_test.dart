@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet_unsaac/features/dashboard/domain/entities/dashboard_data.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
@@ -31,7 +32,9 @@ void main() {
 
       stopwatch.stop();
       final averageMs = stopwatch.elapsedMilliseconds / 10;
-      print('Benchmark ($count movimientos): ${averageMs.toStringAsFixed(2)} ms (promedio de 10 ejecuciones)');
+      debugPrint(
+        'Benchmark ($count movimientos): ${averageMs.toStringAsFixed(2)} ms (promedio de 10 ejecuciones)',
+      );
     }
 
     test('Benchmark con 1,000 movimientos', () {

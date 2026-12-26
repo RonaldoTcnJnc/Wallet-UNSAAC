@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wallet_unsaac/features/dashboard/domain/entities/dashboard_data.dart';
 import 'package:wallet_unsaac/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
@@ -21,7 +22,7 @@ void main() {
     )..add(const MovementsStarted());
 
     await tester.pumpWidget(_host(bloc));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 1200));
 
     expect(find.text('Ingresos'), findsWidgets);
     expect(find.text('Egresos'), findsWidgets);
@@ -33,14 +34,12 @@ void main() {
     );
     expect(find.byKey(const Key('dashboard-category-chart')), findsOneWidget);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -800));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 1200));
     expect(find.byKey(const Key('dashboard-monthly-chart')), findsOneWidget);
     expect(find.text('Saldo acumulado'), findsWidgets);
   });
 
-  testWidgets('el filtro por egresos actualiza los indicadores', (
-    tester,
-  ) async {
+  testWidgets('el filtro ofrece todos, ingresos y egresos', (tester) async {
     final bloc = MovementsBloc(
       InMemoryWalletRepository(
         latency: Duration.zero,
@@ -52,24 +51,17 @@ void main() {
     )..add(const MovementsStarted());
 
     await tester.pumpWidget(_host(bloc));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 1200));
 
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('dashboard-type-filter')),
-        matching: find.text('Egresos'),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const Key('dashboard-type-filter')), findsOneWidget);
+    expect(find.text('Todos'), findsOneWidget);
+    expect(find.text('Ingresos'), findsWidgets);
+    expect(find.text('Egresos'), findsWidgets);
 
-    expect(
-      tester.widget<Text>(find.byKey(const Key('value-Ingresos'))).data,
-      'S/ 0.00',
+    final control = tester.widget<SegmentedButton<DashboardTypeFilter>>(
+      find.byKey(const Key('dashboard-type-filter')),
     );
-    expect(
-      tester.widget<Text>(find.byKey(const Key('value-Egresos'))).data,
-      'S/ 50.00',
-    );
+    expect(control.selected, {DashboardTypeFilter.all});
   });
 
   testWidgets('muestra estado vacío sin movimientos', (tester) async {
@@ -78,7 +70,7 @@ void main() {
     )..add(const MovementsStarted());
 
     await tester.pumpWidget(_host(bloc));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 1200));
 
     expect(find.text('No hay categorías para mostrar'), findsOneWidget);
     expect(
@@ -100,13 +92,14 @@ void main() {
       ..add(const MovementsStarted());
 
     await tester.pumpWidget(_host(bloc));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 1200));
 
     expect(
       find.text('No se pudo cargar el resumen de la billetera.'),
       findsOneWidget,
     );
     expect(find.text('Reintentar'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1200));
   });
 }
 

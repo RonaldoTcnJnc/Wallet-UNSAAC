@@ -214,18 +214,13 @@ y la captura de la ejecución aprobada en
 | Verificación | Resultado |
 |---|---|
 | Flutter / Dart | Flutter 3.47.9 · Dart 3.13.7 (canal estable) |
-| Rama | `sesion-07` |
+| Rama | `sesion-09` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 163 pruebas aprobadas |
+| `flutter test` | 180 pruebas aprobadas |
 | `npm run test:rules` | 4 pruebas aprobadas en Firestore Emulator |
-| Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
-| Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
-| `firebase_auth` | Versión compatible `^7.0.1` |
-| `cloud_firestore` | `7.2.0` resuelta mediante `^7.1.0` |
-| `go_router` | `18.1.4` resuelta mediante `^18.1.3` |
-| `http` | `1.6.0` |
-| Publicación de reglas | Desplegadas en `wallet-unsaac-bb1b5`; verificadas local y remotamente |
-| Modo local | Activo sin credenciales reales o fuera de Android/Web |
+| Coberura | >80% en lógica de dominio |
+| Rendimiento | Optimizado con `compute` para 10k+ movimientos |
+| Seguridad | Escaneo de secretos limpio y reglas verificadas |
 
 Las evidencias de la Sesión 4 se encuentran en `../Sesion4/Evidencias/`:
 `01_auth_login.png`, `02_flutter_analyze.png`, `03_flutter_test.png` y
@@ -764,3 +759,32 @@ El guion completo de cinco minutos está en `docs/sesion8/E3_demo_guion.md`. El 
 ### Declaración de uso de IA
 
 Declaro que utilicé GitHub Copilot para consulta de documentación, revisión de errores y generación de ejemplos. Las decisiones de diseño, las pruebas y la explicación fueron revisadas y son defendibles por el autor del repositorio.
+
+## Sesión 9: Pruebas, rendimiento y seguridad (D5)
+
+### Suite de Pruebas y Cobertura
+Se expandió la suite de pruebas a un total de **180 pruebas aprobadas**, incluyendo:
+- **Mocktail**: Simulación de `AuthRepository` y `WeatherRepository` para pruebas de BLoC sin dependencias externas.
+- **Casos Límite**: Pruebas de saldo negativo, filtros vacíos y manejo de errores de red.
+- **Integración**: Flujo crítico (`integration_test/app_test.dart`) que cubre desde el login hasta el panel y perfil.
+- **Cobertura**: Reporte generado con `flutter test --coverage`. Ver detalles en [docs/cobertura.md](docs/cobertura.md).
+
+### Rendimiento y Optimización
+Se realizó un benchmark del `DashboardCalculator` identificando que el procesamiento de 10,000 movimientos supera los 16ms en el hilo principal.
+- **Optimización**: Implementación de `compute` (Isolates) en `buildAsync` para mantener la fluidez de la UI.
+- **Perfilado**: Verificación con Flutter DevTools (Performance). Ver [docs/informe_rendimiento.md](docs/informe_rendimiento.md).
+
+### Seguridad y Ofuscación
+- **Reglas de Firestore**: Verificadas mediante pruebas automatizadas con `@firebase/rules-unit-testing`.
+- **Secretos**: Escaneo de secretos limpio; las API Keys se inyectan mediante `--dart-define`.
+- **Ofuscación**: Se configuró el comando de compilación para proteger el binario:
+  ```bash
+  flutter build apk --obfuscate --split-debug-info=build/symbols
+  ```
+- **Checklist**: Ver informe completo en [docs/seguridad.md](docs/seguridad.md).
+
+### Retos de Ampliación S9
+- **Reto 1 (Reglas Automatizadas)**: Suite en Node.js usando el emulador local. Ejecutar con `npm run test:rules`.
+- **Reto 2 (Benchmark de Cálculo)**: Script `test/dashboard_benchmark_test.dart` que compara tiempos Sync vs Isolate.
+- **Reto 3 (Escaneo de Secretos)**: Auditoría de historial y configuración defensiva en `api_config.dart`.
+

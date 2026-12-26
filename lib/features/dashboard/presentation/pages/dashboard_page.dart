@@ -107,7 +107,9 @@ class _DashboardPageState extends State<DashboardPage> {
                             ? null
                             : () async {
                                 final csv = DashboardCsvExporter.export(data);
-                                await Clipboard.setData(ClipboardData(text: csv));
+                                await Clipboard.setData(
+                                  ClipboardData(text: csv),
+                                );
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
@@ -493,6 +495,7 @@ class _MonthlyChart extends StatelessWidget {
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
+                        interval: 1,
                         getTitlesWidget: (value, meta) {
                           final index = value.toInt();
                           if (index < 0 || index >= data.months.length) {
@@ -659,7 +662,11 @@ class _DailyBalanceChart extends StatelessWidget {
                         showTitles: true,
                         reservedSize: 30,
                         getTitlesWidget: (value, meta) {
-                          final index = value.toInt();
+                          final rounded = value.round();
+                          if ((value - rounded).abs() > 0.01) {
+                            return const SizedBox.shrink();
+                          }
+                          final index = rounded;
                           if (index < 0 || index >= data.dailyBalances.length) {
                             return const SizedBox.shrink();
                           }
@@ -740,4 +747,11 @@ class _ExpenseComparisonCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class DailyBalanceChartEvidence extends StatelessWidget {
+  const DailyBalanceChartEvidence({super.key, required this.data});
+  final DashboardData data;
+  @override
+  Widget build(BuildContext context) => _DailyBalanceChart(data: data);
 }
