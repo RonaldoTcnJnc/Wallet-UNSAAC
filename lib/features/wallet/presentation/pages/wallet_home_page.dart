@@ -20,6 +20,7 @@ import 'package:wallet_unsaac/features/wallet/presentation/widgets/firebase_stat
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_form_sheet.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_tile.dart';
 import 'package:wallet_unsaac/features/weather/presentation/widgets/weather_card.dart';
+import 'package:wallet_unsaac/features/exchange/presentation/widgets/exchange_card.dart';
 
 /// Pantalla principal de Wallet UNSAAC (Sesión 1).
 ///
@@ -570,6 +571,8 @@ class _WalletHomePageState extends State<WalletHomePage> {
                   child: Column(
                     children: [
                       const WeatherCard(),
+                      const SizedBox(height: 16),
+                      const ExchangeCard(),
                       const SizedBox(height: 16),
                       FirebaseStatusCard(status: widget.firebaseStatus),
                       const SizedBox(height: 16),

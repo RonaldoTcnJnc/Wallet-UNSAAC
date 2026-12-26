@@ -214,15 +214,16 @@ y la captura de la ejecución aprobada en
 | Verificación | Resultado |
 |---|---|
 | Flutter / Dart | Flutter 3.47.9 · Dart 3.13.7 (canal estable) |
-| Rama | `sesion-06` |
+| Rama | `sesion-07` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 105 pruebas aprobadas |
+| `flutter test` | 125 pruebas aprobadas con las pruebas REST |
 | `npm run test:rules` | 4 pruebas aprobadas en Firestore Emulator |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
 | `firebase_auth` | Versión compatible `^7.0.1` |
 | `cloud_firestore` | `7.2.0` resuelta mediante `^7.1.0` |
 | `go_router` | `18.1.4` resuelta mediante `^18.1.3` |
+| `http` | `1.6.0` |
 | Publicación de reglas | Desplegadas en `wallet-unsaac-bb1b5`; verificadas local y remotamente |
 | Modo local | Activo sin credenciales reales o fuera de Android/Web |
 
@@ -533,3 +534,18 @@ La página usa `BlocBuilder` con un `switch` exhaustivo para los estados de carg
 
 Material elaborado para el curso IF616AIN de la UNSAAC. El código puede usarse
 libremente con fines académicos; se agradece citar la fuente.
+
+## Sesión 7, Reto 1: segunda fuente REST
+
+Se agregó ExchangeRate-API como segunda fuente pública sin clave para consultar el tipo de cambio PEN → USD.
+
+- Origen: ExchangeRate-API.
+- URL: `https://open.er-api.com/v6/latest/PEN`.
+- Documentación y términos: https://www.exchangerate-api.com/docs/free y https://www.exchangerate-api.com/terms.
+- Entidad independiente: `ExchangeRate`.
+- Contrato independiente: `ExchangeRepository`.
+- Mapeo: `ExchangeRateMapper` convierte el JSON en el dominio.
+- Comunicación: `http.Client`, `Uri`, timeout de 8 segundos y reintentos acotados.
+- Interfaz: `ExchangeCard` con estados inicial, carga, éxito y error.
+- Separa completamente la API externa de `MovementsBloc`, `WalletRepository` y Firestore.
+- No contiene API keys ni credenciales.
