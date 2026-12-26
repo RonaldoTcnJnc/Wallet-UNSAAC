@@ -27,8 +27,12 @@ void main() {
     expect(find.text('Egresos'), findsWidgets);
     expect(find.text('Saldo'), findsOneWidget);
     expect(find.text('Movimientos'), findsOneWidget);
+    expect(
+      find.byKey(const Key('dashboard-expense-comparison')),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('dashboard-category-chart')), findsOneWidget);
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -800));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byKey(const Key('dashboard-monthly-chart')), findsOneWidget);
     expect(find.text('Saldo acumulado'), findsWidgets);
@@ -82,10 +86,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('dashboard-monthly-chart')), findsNothing);
-    expect(
-      find.text('No hay movimientos para calcular el saldo diario'),
-      findsOneWidget,
-    );
+    expect(find.text('Sin comparación'), findsOneWidget);
   });
 
   testWidgets('muestra estado de error y permite reintentar', (tester) async {

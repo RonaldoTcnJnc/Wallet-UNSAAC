@@ -719,5 +719,14 @@ saldoDelDía = saldoAnterior + ingresosDelDía - egresosDelDía
 ```
 
 - Los días sin movimientos no reciben puntos adicionales; la serie mantiene únicamente los días con movimientos filtrados.
-- `LineChart` muestra el estado vacío si no existen movimientos coincidentes.
-- La gráfica usa datos agregados y no modifica Firestore ni el saldo financiero de la billetera.
+
+## Reto 2: comparación mensual de egresos
+
+- La comparación usa `ExpenseMonthComparison` y `DashboardCalculator.calculateExpenseMonthComparison`.
+- El mes actual es el último mes con datos agregados del rango filtrado.
+- El mes anterior se busca por año y mes reales, por lo que enero compara diciembre del año anterior.
+- Fórmula: `((egresoActual - egresoAnterior) / egresoAnterior) * 100`.
+- Si el mes anterior y el actual son cero, se muestra `0 %` y estado sin cambios.
+- Si el mes anterior es cero y aparece gasto actual, se muestra «Nuevo gasto» sin dividir por cero.
+- Si no existe mes anterior comparable, se muestra «Sin comparación».
+- La tarjeta presenta flechas ascendente, descendente o neutra y no conoce movimientos originales ni Firestore.

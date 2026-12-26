@@ -416,6 +416,108 @@ void main() {
       expect(result, hasLength(1));
       expect(result.single.balance, 200);
     });
+
+    test('Reto 2: compara aumento de egresos mes a mes', () {
+      final months = [
+        const MonthlyTotal(year: 2025, month: 12, income: 0, expense: 100),
+        const MonthlyTotal(year: 2026, month: 1, income: 0, expense: 125),
+      ];
+
+      final result = DashboardCalculator.calculateExpenseMonthComparison(
+        months,
+      );
+
+      expect(result.percentageChange, 25);
+      expect(result.direction, ExpenseComparisonDirection.increase);
+    });
+
+    test('Reto 2: compara reducción de egresos', () {
+      final months = [
+        const MonthlyTotal(year: 2026, month: 1, income: 0, expense: 200),
+        const MonthlyTotal(year: 2026, month: 2, income: 0, expense: 150),
+      ];
+
+      final result = DashboardCalculator.calculateExpenseMonthComparison(
+        months,
+      );
+
+      expect(result.percentageChange, -25);
+      expect(result.direction, ExpenseComparisonDirection.decrease);
+    });
+
+    test('Reto 2: sin cambio devuelve cero porcentual', () {
+      final months = [
+        const MonthlyTotal(year: 2026, month: 1, income: 0, expense: 80),
+        const MonthlyTotal(year: 2026, month: 2, income: 0, expense: 80),
+      ];
+
+      final result = DashboardCalculator.calculateExpenseMonthComparison(
+        months,
+      );
+
+      expect(result.percentageChange, 0);
+      expect(result.direction, ExpenseComparisonDirection.unchanged);
+    });
+
+    test('Reto 2: actual cero con base positiva devuelve -100 %', () {
+      final months = [
+        const MonthlyTotal(year: 2026, month: 1, income: 0, expense: 200),
+        const MonthlyTotal(year: 2026, month: 2, income: 0, expense: 0),
+      ];
+
+      final result = DashboardCalculator.calculateExpenseMonthComparison(
+        months,
+      );
+
+      expect(result.percentageChange, -100);
+      expect(result.direction, ExpenseComparisonDirection.decrease);
+    });
+
+    test(
+      'Reto 2: mes anterior cero y actual positivo evita división por cero',
+      () {
+        final months = [
+          const MonthlyTotal(year: 2026, month: 1, income: 0, expense: 0),
+          const MonthlyTotal(year: 2026, month: 2, income: 0, expense: 75),
+        ];
+
+        final result = DashboardCalculator.calculateExpenseMonthComparison(
+          months,
+        );
+
+        expect(result.percentageChange, isNull);
+        expect(result.direction, ExpenseComparisonDirection.newExpense);
+      },
+    );
+
+    test('Reto 2: ambos meses cero devuelve sin cambios', () {
+      final months = [
+        const MonthlyTotal(year: 2026, month: 1, income: 0, expense: 0),
+        const MonthlyTotal(year: 2026, month: 2, income: 0, expense: 0),
+      ];
+
+      final result = DashboardCalculator.calculateExpenseMonthComparison(
+        months,
+      );
+
+      expect(result.percentageChange, 0);
+      expect(result.direction, ExpenseComparisonDirection.unchanged);
+    });
+
+    test('Reto 2: enero compara diciembre del año anterior', () {
+      final months = [
+        const MonthlyTotal(year: 2025, month: 12, income: 0, expense: 100),
+        const MonthlyTotal(year: 2026, month: 1, income: 0, expense: 150),
+      ];
+
+      final result = DashboardCalculator.calculateExpenseMonthComparison(
+        months,
+      );
+
+      expect(result.currentExpense, 150);
+      expect(result.previousExpense, 100);
+      expect(result.percentageChange, 50);
+    });
   });
 }
 

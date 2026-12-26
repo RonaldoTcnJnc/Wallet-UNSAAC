@@ -26,6 +26,13 @@ La evidencia técnica corresponde a:
 - `LineChart` integrado al panel con estado vacío.
 - Pruebas unitarias para serie vacía, acumulado diario, misma fecha y rango.
 
+## Reto 2
+
+- Comparación porcentual de egresos con el mes anterior.
+- Enero comparado correctamente con diciembre del año anterior.
+- Casos de cero, nuevo gasto, aumento, reducción y sin cambios cubiertos por pruebas.
+- Tarjeta visual con flecha y estado sin comparación.
+
 ## Alcance de esta evidencia
 
 Este registro documenta la implementación base de Sesión 8. Los capturas visuales y las evidencias de demo E3 pueden agregarse después de ejecutar la aplicación en un entorno gráfico.

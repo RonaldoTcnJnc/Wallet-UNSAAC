@@ -224,6 +224,7 @@ class _Indicators extends StatelessWidget {
           value: data.movementCount.toString(),
           color: colorScheme.secondary,
         ),
+        _ExpenseComparisonCard(comparison: data.expenseComparison),
       ],
     );
   }
@@ -638,6 +639,66 @@ class _DailyBalanceChart extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ExpenseComparisonCard extends StatelessWidget {
+  const _ExpenseComparisonCard({required this.comparison});
+
+  final ExpenseMonthComparison comparison;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, label, color) = switch (comparison.direction) {
+      ExpenseComparisonDirection.increase => (
+        Icons.trending_up,
+        '${comparison.percentageChange?.toStringAsFixed(1) ?? '0'} %',
+        Colors.red.shade700,
+      ),
+      ExpenseComparisonDirection.decrease => (
+        Icons.trending_down,
+        '${comparison.percentageChange?.toStringAsFixed(1) ?? '0'} %',
+        Colors.green.shade700,
+      ),
+      ExpenseComparisonDirection.unchanged => (
+        Icons.trending_flat,
+        '${comparison.percentageChange?.toStringAsFixed(1) ?? '0'} %',
+        Theme.of(context).colorScheme.primary,
+      ),
+      ExpenseComparisonDirection.newExpense => (
+        Icons.new_releases_outlined,
+        'Nuevo gasto',
+        Colors.orange.shade700,
+      ),
+      ExpenseComparisonDirection.unavailable => (
+        Icons.remove,
+        'Sin comparación',
+        Theme.of(context).colorScheme.outline,
+      ),
+    };
+
+    return Card(
+      key: const Key('dashboard-expense-comparison'),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: color.withValues(alpha: 0.12),
+          foregroundColor: color,
+          child: Icon(icon),
+        ),
+        title: const Text('Egresos frente al mes anterior'),
+        subtitle: Text(
+          'Mes actual: ${MoneyFormat.soles(comparison.currentExpense)} · Mes anterior: ${MoneyFormat.soles(comparison.previousExpense)}',
+        ),
+        trailing: Text(
+          label,
+          key: const Key('dashboard-expense-comparison-value'),
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            color: color,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
     );

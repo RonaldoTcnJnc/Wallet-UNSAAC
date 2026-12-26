@@ -80,6 +80,7 @@ class DashboardData extends Equatable {
     required this.categories,
     required this.months,
     required this.dailyBalances,
+    required this.expenseComparison,
   });
 
   const DashboardData.empty()
@@ -89,7 +90,8 @@ class DashboardData extends Equatable {
       movementCount = 0,
       categories = const [],
       months = const [],
-      dailyBalances = const [];
+      dailyBalances = const [],
+      expenseComparison = const ExpenseMonthComparison.unavailable();
 
   final double income;
   final double expense;
@@ -98,6 +100,7 @@ class DashboardData extends Equatable {
   final List<CategoryTotal> categories;
   final List<MonthlyTotal> months;
   final List<DailyBalance> dailyBalances;
+  final ExpenseMonthComparison expenseComparison;
 
   @override
   List<Object?> get props => [
@@ -108,6 +111,7 @@ class DashboardData extends Equatable {
     categories,
     months,
     dailyBalances,
+    expenseComparison,
   ];
 }
 
@@ -266,6 +270,76 @@ abstract final class DashboardCalculator {
       categories: List.unmodifiable(categories),
       months: List.unmodifiable(months),
       dailyBalances: buildDailyBalance(summary, filter: filter),
+      expenseComparison: calculateExpenseMonthComparison(
+        List.unmodifiable(months),
+      ),
+    );
+  }
+
+  static ExpenseMonthComparison calculateExpenseMonthComparison(
+    List<MonthlyTotal> months, {
+    int? currentYear,
+    int? currentMonth,
+  }) {
+    if (months.isEmpty) return const ExpenseMonthComparison.unavailable();
+
+    final currentMatches = (currentYear != null && currentMonth != null)
+        ? months
+              .where(
+                (month) =>
+                    month.year == currentYear && month.month == currentMonth,
+              )
+              .toList()
+        : months;
+    final current = currentMatches.isEmpty ? null : currentMatches.last;
+    if (current == null) return const ExpenseMonthComparison.unavailable();
+
+    final previousDate = current.month == 1
+        ? (year: current.year - 1, month: 12)
+        : (year: current.year, month: current.month - 1);
+    final previousMatches = months
+        .where(
+          (month) =>
+              month.year == previousDate.year &&
+              month.month == previousDate.month,
+        )
+        .toList();
+    final previous = previousMatches.isEmpty ? null : previousMatches.first;
+
+    if (previous == null) {
+      return const ExpenseMonthComparison.unavailable();
+    }
+
+    if (previous.expense == 0) {
+      if (current.expense == 0) {
+        return ExpenseMonthComparison(
+          currentExpense: current.expense,
+          previousExpense: previous.expense,
+          percentageChange: 0,
+          direction: ExpenseComparisonDirection.unchanged,
+        );
+      }
+      return ExpenseMonthComparison(
+        currentExpense: current.expense,
+        previousExpense: previous.expense,
+        percentageChange: null,
+        direction: ExpenseComparisonDirection.newExpense,
+      );
+    }
+
+    final percentage =
+        ((current.expense - previous.expense) / previous.expense) * 100;
+    final direction = percentage > 0
+        ? ExpenseComparisonDirection.increase
+        : percentage < 0
+        ? ExpenseComparisonDirection.decrease
+        : ExpenseComparisonDirection.unchanged;
+
+    return ExpenseMonthComparison(
+      currentExpense: current.expense,
+      previousExpense: previous.expense,
+      percentageChange: percentage,
+      direction: direction,
     );
   }
 }
@@ -285,4 +359,40 @@ class MonthlyAccumulator {
   final int month;
   double income = 0;
   double expense = 0;
+}
+
+enum ExpenseComparisonDirection {
+  increase,
+  decrease,
+  unchanged,
+  newExpense,
+  unavailable,
+}
+
+class ExpenseMonthComparison extends Equatable {
+  const ExpenseMonthComparison({
+    required this.currentExpense,
+    required this.previousExpense,
+    required this.direction,
+    this.percentageChange,
+  });
+
+  const ExpenseMonthComparison.unavailable()
+    : currentExpense = 0,
+      previousExpense = 0,
+      percentageChange = null,
+      direction = ExpenseComparisonDirection.unavailable;
+
+  final double currentExpense;
+  final double previousExpense;
+  final double? percentageChange;
+  final ExpenseComparisonDirection direction;
+
+  @override
+  List<Object?> get props => [
+    currentExpense,
+    previousExpense,
+    percentageChange,
+    direction,
+  ];
 }
