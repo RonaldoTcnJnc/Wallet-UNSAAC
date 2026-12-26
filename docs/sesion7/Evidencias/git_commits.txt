@@ -1,0 +1,4 @@
+6b44af9 Sesion 7 | Reto 3: servicio autenticado
+f99f244 Sesion 7 | Reto 2: caché de la última respuesta
+04ab463 Sesion 7 | Reto 1: segunda fuente REST
+cb7c2f3 Sesion 7 | base: cliente REST con timeout, reintentos y estados

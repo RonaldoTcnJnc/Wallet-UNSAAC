@@ -19,6 +19,12 @@ import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/bloc/movements_event.dart';
+import 'package:wallet_unsaac/features/weather/domain/entities/weather.dart';
+import 'package:wallet_unsaac/features/weather/domain/repositories/weather_repository.dart';
+import 'package:wallet_unsaac/features/weather/presentation/blocs/weather/weather_bloc.dart';
+import 'package:wallet_unsaac/features/exchange/domain/entities/exchange_rate.dart';
+import 'package:wallet_unsaac/features/exchange/domain/repositories/exchange_repository.dart';
+import 'package:wallet_unsaac/features/exchange/presentation/blocs/exchange/exchange_bloc.dart';
 
 class _MemoryThemePreferences implements ThemePreferences {
   @override
@@ -85,6 +91,29 @@ class _FakeAuthRepository implements AuthRepository {
   void dispose() => _controller.close();
 }
 
+class _FakeWeatherRepository implements WeatherRepository {
+  @override
+  Future<Weather> fetchWeather() async => Weather(
+    city: 'Cusco',
+    temperatureC: 18,
+    relativeHumidityPercent: 55,
+    windSpeedKmh: 7,
+    weatherCode: 0,
+    condition: 'Despejado',
+    observedAt: DateTime(2026, 12, 25, 12),
+  );
+}
+
+class _FakeExchangeRepository implements ExchangeRepository {
+  @override
+  Future<ExchangeRate> fetchPenToUsd() async => ExchangeRate(
+    base: 'PEN',
+    target: 'USD',
+    rate: 0.2685,
+    updatedAt: DateTime.utc(2026, 12, 25),
+  );
+}
+
 Future<
   ({GoRouter router, _FakeAuthRepository authRepository, AuthBloc authBloc})
 >
@@ -107,11 +136,24 @@ _pumpNavigationApp(WidgetTester tester, {AuthUser? initialUser}) async {
       providers: [
         RepositoryProvider<AuthRepository>.value(value: authRepository),
         RepositoryProvider<WalletRepository>.value(value: walletRepository),
+        RepositoryProvider<WeatherRepository>.value(
+          value: _FakeWeatherRepository(),
+        ),
+        RepositoryProvider<ExchangeRepository>.value(
+          value: _FakeExchangeRepository(),
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider.value(value: authBloc),
           BlocProvider.value(value: movementsBloc),
+          BlocProvider(
+            create: (context) => WeatherBloc(context.read<WeatherRepository>()),
+          ),
+          BlocProvider(
+            create: (context) =>
+                ExchangeBloc(context.read<ExchangeRepository>()),
+          ),
           BlocProvider(create: (_) => PrivacyCubit()),
           BlocProvider(
             create: (_) => ThemeCubit(

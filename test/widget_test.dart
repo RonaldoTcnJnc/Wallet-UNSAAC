@@ -7,6 +7,10 @@ import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
+import 'package:wallet_unsaac/features/weather/domain/entities/weather.dart';
+import 'package:wallet_unsaac/features/weather/domain/repositories/weather_repository.dart';
+import 'package:wallet_unsaac/features/exchange/domain/entities/exchange_rate.dart';
+import 'package:wallet_unsaac/features/exchange/domain/repositories/exchange_repository.dart';
 
 class _MemoryThemePreferences implements ThemePreferences {
   @override
@@ -21,6 +25,8 @@ WalletApp _createApp({WalletRepository? walletRepository}) => WalletApp(
   themePreferences: _MemoryThemePreferences(),
   initialThemeMode: ThemeMode.system,
   walletRepository: walletRepository,
+  weatherRepository: _FakeWeatherRepository(),
+  exchangeRepository: _FakeExchangeRepository(),
 );
 
 class _FailingAddWalletRepository implements WalletRepository {
@@ -99,6 +105,29 @@ class _RetryingTrashWalletRepository extends InMemoryWalletRepository {
   }
 }
 
+class _FakeWeatherRepository implements WeatherRepository {
+  @override
+  Future<Weather> fetchWeather() async => Weather(
+    city: 'Cusco',
+    temperatureC: 18,
+    relativeHumidityPercent: 55,
+    windSpeedKmh: 7,
+    weatherCode: 0,
+    condition: 'Despejado',
+    observedAt: DateTime(2026, 12, 25, 12),
+  );
+}
+
+class _FakeExchangeRepository implements ExchangeRepository {
+  @override
+  Future<ExchangeRate> fetchPenToUsd() async => ExchangeRate(
+    base: 'PEN',
+    target: 'USD',
+    rate: 0.2685,
+    updatedAt: DateTime.utc(2026, 12, 25),
+  );
+}
+
 void main() {
   testWidgets('la pantalla principal muestra el saldo de demostración', (
     tester,
@@ -126,6 +155,10 @@ void main() {
       latency: Duration.zero,
       movements: const [],
     );
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(_createApp(walletRepository: repository));
     await tester.pumpAndSettle();
 

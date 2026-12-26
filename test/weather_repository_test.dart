@@ -199,4 +199,26 @@ void main() {
     );
     expect(calls, 1);
   });
+
+  test('404 no reintenta', () async {
+    var calls = 0;
+    final repository = OpenMeteoWeatherRepository(
+      client: MockClient((request) async {
+        calls++;
+        return http.Response('{}', 404);
+      }),
+    );
+
+    await expectLater(
+      repository.fetchWeather(),
+      throwsA(
+        isA<WeatherException>().having(
+          (error) => error.reason,
+          'reason',
+          WeatherFailureReason.notFound,
+        ),
+      ),
+    );
+    expect(calls, 1);
+  });
 }

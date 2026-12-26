@@ -1,0 +1,203 @@
+\documentclass[10pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1.55cm]{geometry}
+\usepackage{graphicx,float,booktabs,tabularx,array,enumitem}
+\usepackage[table]{xcolor}
+\usepackage{fancyhdr,titlesec,hyperref,microtype,caption}
+
+\definecolor{unsaac}{HTML}{7A1F2B}
+\definecolor{unsaaclight}{HTML}{F3E9EA}
+\hypersetup{pdftitle={Entregable D4 - Wallet UNSAAC - Sesion 7},pdfauthor={Ronaldo Ticona Jancco}}
+\setlength{\parskip}{0.28em}\setlength{\parindent}{0pt}
+\setlist[itemize]{leftmargin=1.35em,itemsep=0.06em,topsep=0.12em}
+\titleformat{\section}{\normalfont\Large\bfseries\color{unsaac}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0.70em}{0.28em}
+\pagestyle{fancy}\setlength{\headheight}{24pt}\fancyhf{}
+\fancyhead[L]{Desarrollo de Software II -- IF616BIN}
+\fancyhead[R]{Sesión 7 · D4}\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}\renewcommand{\headrule}{\hbox to\headwidth{\color{unsaac}\leaders\hrule height \headrulewidth\hfill}}
+
+\begin{document}
+\begin{titlepage}
+\centering
+{\large\bfseries UNIVERSIDAD NACIONAL DE SAN ANTONIO ABAD DEL CUSCO\par}
+\vspace{0.2cm}{\normalsize FACULTAD DE INGENIERÍA ELÉCTRICA, ELECTRÓNICA, INFORMÁTICA Y MECÁNICA\par}
+\vspace{0.1cm}{\normalsize ESCUELA PROFESIONAL DE INGENIERÍA INFORMÁTICA Y DE SISTEMAS\par}
+\vspace{0.45cm}{\color{unsaac}\rule{0.78\linewidth}{1.2pt}\par}\vspace{1.1cm}
+{\large\bfseries DESARROLLO DE SOFTWARE II\par}{\normalsize Código IF616BIN -- Semestre Académico 2026-II\par}
+\vspace{0.9cm}\colorbox{unsaac}{\parbox{0.82\linewidth}{\centering\vspace{0.35cm}{\color{white}\LARGE\bfseries ENTREGABLE D4}\vspace{0.35cm}}}\par
+\vspace{0.35cm}{\Large\bfseries Wallet UNSAAC\par}{\normalsize APIs REST y manejo de errores\par}
+\vspace{0.9cm}
+\begin{tabularx}{0.88\linewidth}{>{\bfseries}p{4.1cm}X}
+\toprule
+Estudiante & Ronaldo Ticona Jancco \\
+Código universitario & 211816 \\
+Repositorio & \href{https://github.com/RonaldoTcnJnc/Wallet-UNSAAC}{github.com/RonaldoTcnJnc/Wallet-UNSAAC} \\
+Docente & Mtro. Ing. Yover Collantes Valer \\
+Unidad / sesión & Unidad II -- Sesión 7 \\
+Rama de trabajo & \texttt{sesion-07} \\
+\bottomrule
+\end{tabularx}
+\vfill{Cusco, Perú -- 26 de diciembre de 2026\par}
+\end{titlepage}
+
+\pagenumbering{arabic}
+\section*{1. Resumen}
+La Sesión 7 integra servicios REST externos en \textbf{Wallet UNSAAC} sin reemplazar Firestore como fuente de verdad financiera. Se agregó Open-Meteo para el clima de Cusco y ExchangeRate-API para el tipo de cambio PEN → USD. Las respuestas HTTP se transforman en entidades del dominio mediante mapeadores, mientras errores técnicos se clasifican en excepciones propias y estados del BLoC.
+
+Se implementaron timeout de ocho segundos, reintentos acotados, cabecera Accept, caché persistente de la última respuesta válida y configuración de API key mediante \texttt{--dart-define}. El análisis estático finalizó sin observaciones y la suite aprobó 135 pruebas.
+
+\section*{2. Objetivos}
+\subsection*{2.1. Objetivo general}
+Integrar APIs REST públicas y manejar sus estados, errores y reintentos sin afectar el CRUD financiero.
+
+\subsection*{2.2. Objetivos específicos}
+\begin{itemize}
+  \item Construir peticiones GET con \texttt{http} y \texttt{Uri}.
+  \item Aplicar timeout y reintentos selectivos.
+  \item Mapear JSON a entidades de dominio.
+  \item Clasificar red, timeout, 401, 403, 404, 5xx y JSON inválido.
+  \item Mostrar estados inicial, carga, éxito y error.
+  \item Mantener una caché segura de la última respuesta válida.
+  \item Proteger credenciales con \texttt{--dart-define}.
+  \item Verificar integración con MockClient, BLoC y widget.
+\end{itemize}
+
+\section*{3. Arquitectura REST}
+Cada fuente conserva su separación por capas:
+\begin{itemize}
+  \item \textbf{Dominio}: \texttt{Weather}, \texttt{ExchangeRate}, contratos y motivos de fallo.
+  \item \textbf{Datos}: mapeadores JSON y repositorios HTTP.
+  \item \textbf{Presentación}: \texttt{WeatherBloc}, \texttt{ExchangeBloc} y tarjetas independientes.
+  \item \textbf{Configuración}: URL y clave mediante \texttt{String.fromEnvironment}.
+  \item \textbf{Caché}: \texttt{SharedPreferences} guarda solamente datos climáticos válidos.
+  \item \textbf{Finanzas}: \texttt{MovementsBloc} y Firestore permanecen independientes.
+\end{itemize}
+
+\section*{4. Base REST y fuentes externas}
+Open-Meteo proporciona temperatura, humedad relativa, viento y código WMO. El mapper valida tipos y convierte el código a una condición legible. ExchangeRate-API proporciona la tasa PEN → USD y constituye una segunda fuente pública sin clave.
+
+Las respuestas se consultan mediante métodos GET. La URI se construye con parámetros de consulta y no por concatenación. El código HTTP se revisa antes de decodificar el cuerpo.
+
+\section*{5. Errores y reintentos}
+\begin{tabularx}{\linewidth}{p{2.6cm}X p{2.6cm}}
+\toprule
+\rowcolor{unsaaclight}\textbf{Condición} & \textbf{Tratamiento} & \textbf{Reintento} \\
+\midrule
+Red / timeout & Mensaje de conexión o espera & Sí, una vez \\
+500+ & Servicio no disponible & Sí, una vez \\
+401 & Credencial inválida o ausente & No \\
+403 & Permisos insuficientes & No \\
+404 & Recurso inexistente & No \\
+JSON inválido & Respuesta no válida & No \\
+\bottomrule
+\end{tabularx}
+
+El BLoC no recibe \texttt{SocketException}, códigos HTTP ni JSON. Recibe estados y motivos propios del dominio.
+
+\section*{6. Reto 1 -- Segunda fuente REST}
+Se integró ExchangeRate-API en una arquitectura independiente: entidad \texttt{ExchangeRate}, contrato \texttt{ExchangeRepository}, mapper, repositorio HTTP, Bloc y tarjeta. La fuente no modifica movimientos ni comparte \texttt{WalletRepository}.
+
+Se verificaron respuesta 200 válida, JSON inválido, 500 con reintento, 401 sin reintento y falla de red.
+
+\section*{7. Reto 2 -- Caché de la última respuesta}
+La caché guarda únicamente datos climáticos válidos y su fecha. Ante fallo transitorio carga el último dato y marca «Datos en caché · desactualizados». Una caché corrupta se limpia sin propagar una excepción.
+
+No se almacenan credenciales, tokens, contraseñas ni datos financieros.
+
+\section*{8. Reto 3 -- Servicio autenticado}
+La clave se lee desde \texttt{OPEN\_METEO\_API\_KEY} con \texttt{String.fromEnvironment}. Si existe, se envía como \texttt{Authorization: Bearer}. La clave ausente produce una falla controlada antes de hacer la petición.
+
+Los códigos 401 y 403 presentan mensajes específicos y no se reintentan automáticamente.
+
+\section*{9. Evidencias}
+Las capturas documentan el panel de sesión y el escenario de URL inválida. Las respuestas remotas y las ejecuciones de pruebas están registradas en archivos de texto.
+
+\begin{figure}[H]\centering\includegraphics[width=0.78\linewidth]{../Evidencias/01_rest_cards_initial.png}\caption{Tarjetas REST visibles bajo el resumen financiero.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.78\linewidth]{../Evidencias/02_exchange_success.png}\caption{Resultado exitoso del tipo de cambio PEN a USD.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.78\linewidth]{../Evidencias/03_weather_result.png}\caption{Resultado exitoso del clima de Cusco.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.78\linewidth]{../Evidencias/04_offline_state.png}\caption{Respuesta climática válida observada al desconectar el navegador.}\end{figure}
+
+\section*{10. Pruebas y resultados}
+\begin{tabularx}{\linewidth}{p{4.5cm}X}
+\toprule
+\rowcolor{unsaaclight}\textbf{Verificación} & \textbf{Resultado} \\
+\midrule
+\texttt{flutter analyze} & Sin observaciones. \\
+Pruebas REST y caché & 30 pruebas relacionadas aprobadas. \\
+Open-Meteo real & Respuesta JSON verificada con curl. \\
+ExchangeRate-API real & Respuesta PEN → USD verificada con curl. \\
+Servidor URL inválida & Estado de error controlado y panel operativo. \\
+Reintento & Implementado manualmente y probado en la lógica. \\
+\texttt{flutter test} & 135 pruebas aprobadas. \\
+\bottomrule
+\end{tabularx}
+
+\section*{11. Commits de la rama}
+\begin{tabularx}{\linewidth}{p{3cm}X}
+\toprule
+\rowcolor{unsaaclight}\textbf{Commit} & \textbf{Contenido} \\
+\midrule
+\texttt{cb7c2f3} & Base: cliente REST, timeout, reintentos y estados. \\
+\texttt{04ab463} & Reto 1: segunda fuente REST. \\
+\texttt{f99f244} & Reto 2: caché de la última respuesta. \\
+\texttt{6b44af9} & Reto 3: servicio autenticado. \\
+\bottomrule
+\end{tabularx}
+
+\section*{12. Lista de verificación D4}
+\begin{enumerate}
+  \item \texttt{http} declarado en \texttt{pubspec.yaml}: cumple.
+  \item URI construida con parámetros de consulta: cumple.
+  \item Timeout configurado a 8 segundos: cumple.
+  \item Códigos HTTP traducidos a errores propios: cumple.
+  \item JSON validado y mapeado a dominio: cumple.
+  \item \texttt{WeatherException} con motivos: cumple.
+  \item Reintento automático acotado: cumple.
+  \item Botón «Reintentar» en la interfaz: cumple.
+  \item Claves con \texttt{--dart-define}: cumple.
+  \item Firestore y API REST desacoplados: cumple.
+  \item Pruebas con MockClient, BLoC y tarjeta: cumple.
+  \item \texttt{flutter analyze} y pruebas en verde: cumple.
+\end{enumerate}
+
+\subsection*{12.1. Entrega D4}
+\begin{enumerate}
+  \item Servicio externo integrado: cumple.
+  \item JSON transformado a dominio: cumple.
+  \item Estados de carga, éxito y error: cumple.
+  \item Reintento manual y automático acotado: cumple.
+  \item Claves con \texttt{--dart-define}: cumple.
+  \item Servidor apagado documentado: cumple.
+  \item Firestore y API desacoplados: cumple.
+  \item Pruebas de repositorio, BLoC y tarjeta: cumple.
+  \item \texttt{flutter analyze} y pruebas en verde: cumple.
+  \item README y evidencias preparados: cumple.
+\end{enumerate}
+
+\section*{13. Conclusiones}
+\begin{enumerate}
+  \item Las APIs externas están aisladas de la lógica financiera y no reemplazan Firestore.
+  \item Los errores REST se clasifican y permiten reintentos sin ocultar el estado.
+  \item La caché conserva una respuesta válida sin almacenar secretos.
+  \item Las credenciales se pueden inyectar sin versionarlas en el repositorio.
+  \item D4 queda implementado y documentado, con pruebas unitarias y de widget aprobadas.
+\end{enumerate}
+
+\section*{14. Declaración de uso de IA}
+Declaro que utilicé GitHub Copilot para consultar documentación, revisar errores, generar ejemplos y revisar la transcripción de código, pruebas y explicación. Las decisiones de diseño, la transcripción del código, las pruebas y la explicación son propias. Puedo defender cualquier línea del repositorio.
+
+\section*{15. Referencias}
+\begin{itemize}
+  \item Dart Team. (2026). \textit{http 1.6.0}. \url{https://pub.dev/packages/http}
+  \item Dart Team. \textit{Future.timeout}. \url{https://api.dart.dev/dart-async/Future/timeout.html}
+  \item Open-Meteo. \textit{API Documentation}. \url{https://open-meteo.com/en/docs}
+  \item ExchangeRate-API. \textit{Free API}. \url{https://www.exchangerate-api.com/docs/free}
+  \item MDN Web Docs. \textit{HTTP Response Status Codes}. \url{https://developer.mozilla.org/docs/Web/HTTP/Status}
+  \item OWASP Foundation. \textit{Secrets Management Cheat Sheet}. \url{https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html}
+  \item UNSAAC. (2026). \textit{Guía de aplicación Sesión 7: APIs REST y manejo de errores}.
+\end{itemize}
+\end{document}

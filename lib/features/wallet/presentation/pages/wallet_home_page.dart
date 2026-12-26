@@ -429,6 +429,10 @@ class _WalletHomePageState extends State<WalletHomePage> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 16),
+                      const ExchangeCard(),
+                      const SizedBox(height: 12),
+                      const WeatherCard(),
                       const SizedBox(height: 28),
                       Text(
                         'Últimos movimientos',
@@ -570,10 +574,6 @@ class _WalletHomePageState extends State<WalletHomePage> {
                   padding: const EdgeInsets.only(top: 12),
                   child: Column(
                     children: [
-                      const WeatherCard(),
-                      const SizedBox(height: 16),
-                      const ExchangeCard(),
-                      const SizedBox(height: 16),
                       FirebaseStatusCard(status: widget.firebaseStatus),
                       const SizedBox(height: 16),
                       Center(

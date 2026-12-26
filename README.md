@@ -216,7 +216,7 @@ y la captura de la ejecución aprobada en
 | Flutter / Dart | Flutter 3.47.9 · Dart 3.13.7 (canal estable) |
 | Rama | `sesion-07` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 133 pruebas aprobadas con autenticación, caché y REST |
+| `flutter test` | 135 pruebas aprobadas con autenticación, caché y REST |
 | `npm run test:rules` | 4 pruebas aprobadas en Firestore Emulator |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
@@ -576,3 +576,69 @@ flutter run --dart-define=OPEN_METEO_API_KEY=valor_real
 - 403 indica permisos insuficientes y no se reintenta automáticamente.
 - Las claves de cliente pueden extraerse de artefactos; se deben restringir por proveedor, cuota, plataforma u origen.
 - Para secretos privilegiados se recomienda rotarlos y mantenerlos en un backend, no en Flutter.
+
+## Sesión 7: cierre de D4
+
+### Servicio externo
+
+- Open-Meteo: clima de Cusco mediante `GET https://api.open-meteo.com/v1/forecast`.
+- ExchangeRate-API: tipo de cambio PEN → USD mediante `GET https://open.er-api.com/v6/latest/PEN`.
+- Las fuentes usan `http.Client`, `Uri`, timeout de 8 segundos y mapeo a entidades independientes.
+- Firestore sigue siendo la fuente de verdad financiera; una falla externa no bloquea el CRUD.
+
+### Errores y reintentos
+
+| Condición | Resultado | Reintento automático |
+|---|---|---|
+| Red o timeout | Mensaje de conexión o espera | Sí, una vez |
+| 500+ | Servicio no disponible | Sí, una vez |
+| 401 | Credencial inválida o ausente | No |
+| 403 | Permisos insuficientes | No |
+| 404 | Recurso inexistente | No |
+| JSON inválido | Respuesta no válida | No |
+
+Una caché válida permite mostrar el último dato con la marca «desactualizado» ante un fallo transitorio.
+
+### Claves
+
+Una clave se puede inyectar con `--dart-define=OPEN_METEO_API_KEY=...`. No se guarda en código, README real, logs, capturas ni caché. Una clave de cliente puede extraerse de artefactos; se debe restringir, limitar y rotar. Para secretos privilegiados se recomienda un backend.
+
+### Evidencia de servidor
+
+Se probó una URL inválida con:
+
+```fish
+flutter run -d web-server --web-hostname 127.0.0.1 --web-port 4405 --dart-define=OPEN_METEO_BASE_URL=https://host-invalido.example
+```
+
+La prueba confirma que el panel financiero permanece operativo y presenta un estado controlado de error. Restaurar la URL válida permite volver a consultar el clima.
+
+Las capturas y respuestas verificables están en `../Sesion7/Evidencias/`.
+
+### Checklist D4
+
+- [x] `http` en `pubspec.yaml`.
+- [x] URI construida con parámetros de consulta.
+- [x] Timeout configurado a 8 segundos.
+- [x] Códigos HTTP traducidos a errores propios.
+- [x] JSON validado y mapeado a dominio.
+- [x] `WeatherException` y motivos definidos.
+- [x] Reintento automático acotado.
+- [x] Botón «Reintentar» en la interfaz.
+- [x] Claves gestionadas con `--dart-define`.
+- [x] Firestore y API REST desacoplados.
+- [x] Pruebas con MockClient, BLoC y tarjeta.
+- [x] `flutter analyze` y 135 pruebas en verde.
+
+### Lista de entrega D4
+
+- [x] Servicio externo integrado.
+- [x] JSON transformado a dominio.
+- [x] Estados de carga, éxito y error.
+- [x] Reintento manual y automático acotado.
+- [x] Claves con `--dart-define`.
+- [x] Servidor apagado documentado.
+- [x] Firestore y API desacoplados.
+- [x] Pruebas de repositorio, BLoC y tarjeta.
+- [x] `flutter analyze` y pruebas en verde.
+- [x] README y evidencias preparados.

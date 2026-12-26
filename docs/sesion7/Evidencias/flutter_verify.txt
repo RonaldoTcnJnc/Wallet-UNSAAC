@@ -1,0 +1,137 @@
+Analyzing wallet-unsaac...                                      
+No issues found! (ran in 3.2s)
+00:00 +0: loading /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/money_format_test.dart
+00:00 +0: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/money_format_test.dart: MoneyFormat formatea importes con separador de miles y dos decimales
+00:00 +1: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/money_format_test.dart: MoneyFormat conserva el signo negativo
+00:00 +2: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/money_format_test.dart: formatShortDate usa el formato dd/mm/aaaa
+00:00 +3: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/theme_cubit_test.dart: ThemeCubit inicia en modo sistema por defecto
+00:00 +4: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/theme_cubit_test.dart: ThemeCubit acepta un modo inicial explícito
+00:00 +5: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/theme_cubit_test.dart: ThemeCubit usa el color semilla institucional por defecto
+00:00 +6: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/theme_cubit_test.dart: ThemeCubit usa el color semilla institucional por defecto
+00:00 +7: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/theme_cubit_test.dart: ThemeCubit usa el color semilla institucional por defecto
+00:00 +8: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/theme_cubit_test.dart: ThemeCubit setSeedColor actualiza el color semilla del estado
+00:00 +9: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/theme_cubit_test.dart: ThemeCubit toggle recorre claro, oscuro y sistema
+00:00 +10: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/theme_cubit_test.dart: ThemeCubit setMode emite el modo solicitado
+00:00 +11: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/theme_cubit_test.dart: ThemeCubit persiste los cambios realizados desde el Cubit
+00:00 +12: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/theme_cubit_test.dart: ThemeCubit useSystemMode vuelve a seguir la preferencia del dispositivo
+00:00 +13: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/theme_preferences_test.dart: SharedPreferencesThemePreferences guarda y recupera el modo elegido
+00:00 +14: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/theme_preferences_test.dart: SharedPreferencesThemePreferences persiste el modo elegido desde ThemeCubit
+00:00 +15: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/movement_entity_test.dart: copyWith cambia campos editables y conserva la identidad
+00:00 +16: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/movement_entity_test.dart: copyWith cambia campos editables y conserva la identidad
+00:00 +17: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/movement_entity_test.dart: copyWith cambia campos editables y conserva la identidad
+00:00 +18: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/movement_entity_test.dart: copyWith cambia campos editables y conserva la identidad
+00:00 +19: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_bloc_test.dart: estado inicial
+00:00 +20: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_bloc_test.dart: restaura usuario autenticado desde el stream
+00:00 +21: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_bloc_test.dart: acceso correcto
+00:00 +22: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_bloc_test.dart: acceso fallido conserva el mensaje
+00:00 +23: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_password_reset_test.dart: solicitud de recuperación conserva el mensaje genérico
+00:00 +24: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_password_reset_test.dart: solicitud de recuperación conserva el mensaje genérico
+00:00 +25: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_password_reset_test.dart: solicitud de recuperación conserva el mensaje genérico
+00:00 +26: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_password_reset_test.dart: solicitud de recuperación conserva el mensaje genérico
+00:00 +27: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_password_reset_test.dart: solicitud de recuperación conserva el mensaje genérico
+00:00 +28: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_password_reset_test.dart: error de recuperación no revela si la cuenta existe
+00:00 +29: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_profile_test.dart: AuthUser conserva el UID al actualizar el nombre visible
+00:00 +30: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_profile_test.dart: un nombre vacío se representa sin nombre visible
+00:00 +31: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_session_expiry_test.dart: el cierre voluntario no se marca como expiración
+00:00 +32: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/auth_session_expiry_test.dart: la expiración queda marcada y conserva el aviso
+00:00 +33: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/movement_firestore_mapper_test.dart: convierte un movimiento a campos Firestore con Timestamp
+00:00 +34: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/movement_firestore_mapper_test.dart: reconstruye el movimiento y obtiene el ID del documento
+00:00 +35: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/movement_firestore_mapper_test.dart: convierte deletedAt entre DateTime y Timestamp
+00:00 +36: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/movement_firestore_mapper_test.dart: serializa y reconstruye los campos de auditoría
+00:00 +37: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/movement_firestore_mapper_test.dart: el servidor asigna la auditoría de creación desde el UID recibido
+00:00 +38: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/movement_firestore_mapper_test.dart: el mapeo de actualización no incluye los campos de creación
+00:00 +39: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/movement_firestore_mapper_test.dart: tolera campos faltantes con valores seguros
+00:00 +40: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:00 +41: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:00 +42: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:00 +43: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:00 +44: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:00 +45: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:00 +46: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:00 +47: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:00 +48: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:00 +49: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:00 +50: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:00 +51: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:00 +52: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +53: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +54: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +55: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +56: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +57: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +58: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +59: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +60: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +61: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +62: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +63: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +64: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +65: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +66: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +67: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +68: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +69: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +70: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +71: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +72: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +73: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +74: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +75: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +76: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +77: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +78: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +79: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +80: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: sin sesión /home redirige a /login
+00:01 +81: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: con sesión /login redirige a /home
+00:01 +82: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: con sesión /login redirige a /home
+00:01 +83: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: con sesión /login redirige a /home
+00:01 +84: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: con sesión /login redirige a /home
+00:01 +85: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: con sesión /login redirige a /home
+00:01 +86: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/navigation_test.dart: con sesión /login redirige a /home
+00:01 +87: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:01 +88: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:01 +89: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:01 +90: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:01 +91: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:01 +92: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +93: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +94: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +95: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +96: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +97: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +98: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +99: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +100: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +101: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +102: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +103: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +104: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +105: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +106: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +107: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +108: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +109: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +110: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +111: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +112: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +113: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/privacy_cubit_test.dart: el saldo y los movimientos se enmascaran al ocultar
+00:02 +114: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:02 +115: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:02 +116: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:02 +117: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:03 +118: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:03 +119: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:03 +120: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:03 +121: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:04 +122: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:04 +123: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:04 +124: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:05 +125: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:05 +126: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:05 +127: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:05 +128: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: timeout reintenta una vez
+00:18 +129: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: falla de red reintenta una vez
+00:18 +130: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: envía Authorization Bearer cuando se inyecta una clave
+00:18 +131: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: clave requerida ausente falla sin consultar HTTP
+00:18 +132: /home/ronal/Documentos/DesarrolloII/wallet-unsaac/test/weather_repository_test.dart: 403 no reintenta
+00:18 +133: All tests passed!

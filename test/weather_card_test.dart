@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wallet_unsaac/features/weather/data/cache/weather_cache.dart';
 import 'package:wallet_unsaac/features/weather/domain/entities/weather.dart';
 import 'package:wallet_unsaac/features/weather/domain/failures/weather_failure.dart';
 import 'package:wallet_unsaac/features/weather/domain/repositories/weather_repository.dart';
@@ -63,6 +64,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('weather-error-message')), findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
+  });
+
+  testWidgets('dato cacheado muestra desactualizado y reintento', (
+    tester,
+  ) async {
+    final weather = Weather(
+      city: 'Cusco',
+      temperatureC: 18,
+      relativeHumidityPercent: 55,
+      windSpeedKmh: 7,
+      weatherCode: 0,
+      condition: 'Despejado',
+      observedAt: DateTime(2026, 12, 25, 12),
+    );
+    final cache = MemoryWeatherCache();
+    await cache.save(weather);
+    final bloc = WeatherBloc(
+      _FakeWeatherRepository(
+        error: const WeatherException(
+          WeatherFailureReason.network,
+          'Sin conexión con el servicio externo.',
+        ),
+      ),
+      cache: cache,
+    );
+    await tester.pumpWidget(_host(bloc));
+
+    await tester.tap(find.text('Consultar clima'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('weather-stale-banner')), findsOneWidget);
+    expect(find.textContaining('desactualizados'), findsOneWidget);
     expect(find.text('Reintentar'), findsOneWidget);
   });
 }
