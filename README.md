@@ -216,7 +216,7 @@ y la captura de la ejecución aprobada en
 | Flutter / Dart | Flutter 3.47.9 · Dart 3.13.7 (canal estable) |
 | Rama | `sesion-07` |
 | `flutter analyze` | Sin observaciones |
-| `flutter test` | 135 pruebas aprobadas con autenticación, caché y REST |
+| `flutter test` | 163 pruebas aprobadas |
 | `npm run test:rules` | 4 pruebas aprobadas en Firestore Emulator |
 | Firebase | Proyecto `wallet-unsaac-bb1b5` configurado para Android y Web |
 | Android applicationId | `pe.edu.unsaac.wallet_unsaac` |
@@ -691,6 +691,7 @@ El panel evita recalcular fuera del cambio de resumen o filtro, pasa datos agreg
 | Dashboard base | Implementado |
 | Navegación Panel | Implementada |
 | Evidencias técnicas | Documentadas |
+| Compilación profile Web | Verificada |
 
 ### Checklist D4/E3
 
@@ -701,11 +702,13 @@ El panel evita recalcular fuera del cambio de resumen o filtro, pasa datos agreg
 - [x] Filtros por tipo y fecha.
 - [x] Estados vacío y error.
 - [x] Pruebas de cálculo y widget.
-- [x] `flutter analyze` y pruebas verdes.
+- [x] Los tres retos de ampliación implementados.
+- [x] `flutter analyze` y 163 pruebas verdes.
+- [x] Evidencia de compilación Web profile registrada.
 - [ ] Capturas visuales finales del panel.
 - [ ] Demo funcional de cinco minutos ensayada.
-- [ ] Evidencia de ejecución en modo profile.
-- [ ] Brechas y plan de cierre final documentados.
+- [ ] Evidencia interactiva de ejecución en modo runtime profile.
+- [x] Brechas y plan de cierre final documentados a continuación.
 
 ## Reto 1: saldo acumulado por día
 
@@ -740,3 +743,24 @@ saldoDelDía = saldoAnterior + ingresosDelDía - egresosDelDía
 - El exportador es puro y se encuentra separado de widgets y Firestore.
 - El botón se deshabilita cuando el filtro no produce categorías.
 - No se usa `share_plus` ni archivos temporales: la acción utiliza el portapapeles de Flutter.
+
+## Cierre D4/E3 de Sesión 8
+
+### Evidencia de perfil
+
+Se verificó una compilación Web en modo profile. La salida está registrada en `docs/sesion8/Evidencias/profile_verify.txt`. No se agregaron optimizaciones especulativas: el panel recalcula solo al cambiar `WalletSummary` o `DashboardFilter`, usa datos agregados y no crea controladores dentro de `build`.
+
+### Guion E3
+
+El guion completo de cinco minutos está en `docs/sesion8/E3_demo_guion.md`. El ensayo debe cubrir problema y usuario, flujo funcional, arquitectura, datos, pruebas y brechas.
+
+### Brechas conocidas
+
+- Completar capturas visuales finales del panel con datos controlados.
+- Ensayar y grabar la demo funcional de cinco minutos.
+- Ejecutar una medición interactiva de runtime profile además de la compilación profile.
+- Verificar la exportación CSV en una plataforma real de portapapeles.
+
+### Declaración de uso de IA
+
+Declaro que utilicé GitHub Copilot para consulta de documentación, revisión de errores y generación de ejemplos. Las decisiones de diseño, las pruebas y la explicación fueron revisadas y son defendibles por el autor del repositorio.

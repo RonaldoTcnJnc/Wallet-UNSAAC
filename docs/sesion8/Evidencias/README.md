@@ -41,6 +41,12 @@ La evidencia técnica corresponde a:
 - Estado vacío deshabilita la exportación.
 - No se exportan datos personales ni movimientos individuales.
 
+## Cierre D4/E3
+
+- `profile_verify.txt`: compilación Web en modo profile.
+- `../E3_demo_guion.md`: guion cronometrado de cinco minutos y plan de brechas.
+- La compilación profile verifica que el proyecto puede construir el dashboard con los tres retos.
+
 ## Alcance de esta evidencia
 
 Este registro documenta la implementación base de Sesión 8. Los capturas visuales y las evidencias de demo E3 pueden agregarse después de ejecutar la aplicación en un entorno gráfico.
