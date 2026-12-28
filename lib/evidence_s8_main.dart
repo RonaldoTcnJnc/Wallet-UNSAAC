@@ -10,6 +10,8 @@ import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Entrypoint aislado para capturas/evidencias de Sesión 8 con preferencias en memoria.
+  // ignore: invalid_use_of_visible_for_testing_member
   SharedPreferences.setMockInitialValues({});
   final themePreferences = await SharedPreferencesThemePreferences.create();
   final initialThemeMode = await themePreferences.loadMode();

@@ -1,0 +1,6 @@
+# Copiar como android/key.properties y completar.
+# Nunca subir key.properties ni el .jks al repositorio.
+storePassword=cambia-esta-contrasena
+keyPassword=cambia-esta-contrasena
+keyAlias=wallet-unsaac
+storeFile=../keystore/wallet-unsaac.jks

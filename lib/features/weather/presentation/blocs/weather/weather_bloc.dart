@@ -45,7 +45,7 @@ class WeatherBloc extends Bloc<WeatherEvent, WeatherState> {
         }
       }
       emit(WeatherFailure(WeatherFailureDetails(error.reason, error.message)));
-    } catch (error, stackTrace) {
+    } catch (_) {
       final cached = await _cache.load();
       if (cached != null) {
         emit(

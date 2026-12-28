@@ -788,3 +788,66 @@ Se realizó un benchmark del `DashboardCalculator` identificando que el procesam
 - **Reto 2 (Benchmark de Cálculo)**: Script `test/dashboard_benchmark_test.dart` que compara tiempos Sync vs Isolate.
 - **Reto 3 (Escaneo de Secretos)**: Auditoría de historial y configuración defensiva en `api_config.dart`.
 
+## Sesión 10: Publicación en Google Play y cierre (E4)
+
+**Versión:** `10.0.0+10` (`versionName: 10.0.0`, `versionCode: 10`) · **Rama:** `sesion-10`
+
+El proyecto quedó técnicamente preparado para publicación en Google Play Console, sin realizar un lanzamiento oficial en tienda pública (no se generaron claves definitivas ni se subieron secretos al repositorio).
+
+### Archivos y configuración preparados
+- `pubspec.yaml`: versionado actualizado a `10.0.0+10`.
+- `android/key.properties.example`: plantilla de credenciales de firma (fuera de Git).
+- `android/app/build.gradle.kts`: firma `release` condicional leyendo `android/key.properties` (usa `debug` en entorno local si no existe).
+- `.gitignore`: excluye `android/key.properties`, `android/keystore/`, `key.properties`, `*.jks`, `*.keystore` y `/build/` (incluidos `build/symbols/`).
+- Documentación y entregables E4 en `docs/`:
+  - [Guía de publicación](docs/publicacion.md)
+  - [Checklist de publicación y E4](docs/checklist_publicacion.md)
+  - [Manual de usuario](docs/manual_usuario.md)
+  - [Manual técnico](docs/manual_tecnico.md)
+  - [Guion del video E4 (3–5 min)](docs/guion_video.md)
+  - [Estructura del póster final](docs/poster.md)
+
+### Comandos de build y verificación
+
+```bash
+# 1. Análisis y pruebas
+flutter analyze
+flutter test
+
+# 2. Compilar AAB release ofuscado
+flutter clean
+flutter pub get
+flutter build appbundle --release \
+  --obfuscate \
+  --split-debug-info=build/symbols
+
+# 3. Verificar AAB y generar APK universal con bundletool
+bundletool build-apks \
+  --bundle=build/app/outputs/bundle/release/app-release.aab \
+  --output=build/wallet.apks \
+  --mode=universal
+bundletool install-apks --apks=build/wallet.apks
+```
+
+### Verificación real ejecutada (2026-12-27)
+
+| Verificación | Resultado |
+|---|---|
+| `flutter analyze` | `No issues found!` (se corrigieron 2 *warnings* heredados) |
+| `flutter test` | `182` pruebas aprobadas (`+182: All tests passed!`) |
+| `flutter build appbundle --release --obfuscate --split-debug-info=build/symbols` | Generado `build/app/outputs/bundle/release/app-release.aab` (54.5 MB / 52 MiB, firma `Android Debug` local por ausencia intencional de `key.properties`) |
+| Símbolos de ofuscación | `build/symbols/` generado (`arm64`, `arm`, `x64`; total 9.3 MB; excluido de Git) |
+
+### ¿Qué falta para publicar oficialmente en Google Play?
+1. Generar y respaldar el keystore definitivo (`android/keystore/wallet-unsaac.jks`) fuera del repositorio.
+2. Crear `android/key.properties` local desde `android/key.properties.example`, recompilar el AAB para firmarlo con la clave `release` definitiva y resguardar `build/symbols/` en almacenamiento privado.
+3. Verificar el AAB firmado con `bundletool` e instalar el APK universal en un dispositivo real/emulador.
+4. Disponer de una cuenta de desarrollador de Google Play Console y publicar una URL de política de privacidad.
+5. Completar la ficha de tienda (ícono `512 × 512`, gráfico destacado `1024 × 500`, capturas reales sin datos personales, correo de contacto), Seguridad de datos y Clasificación de contenido.
+6. Subir el AAB a la pista de prueba interna/cerrada, invitar testers, verificar la instalación desde Play y enviar a revisión si se pasa a producción.
+7. Grabar y enlazar el video E4 (no listado) y exportar el póster final con códigos QR escaneables.
+
+### Declaración de uso de IA
+
+> Declaro que utilicé Antigravity (Gemini) para consulta de documentación, revisión de errores, estructuración de documentación y preparación de la configuración de firma. Las decisiones de diseño, la revisión del código, las pruebas y la explicación son propias. Puedo defender cualquier línea del repositorio.
+
