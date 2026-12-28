@@ -138,3 +138,37 @@ El proyecto quedó técnicamente **preparado** (`version: 10.0.0+10`, plantilla 
 8. **Subir `app-release.aab` a la pista de prueba interna** (o cerrada), invitar testers, instalar desde Google Play y verificar que las reglas de Firestore estén desplegadas.
 9. **Enviar a revisión de Google Play** (demora horas o días) si se desea pasar a producción pública, y verificar la ausencia de *crashes* en Android Vitals.
 10. **Cerrar evidencias multimedia de E4:** grabar y enlazar el video (3–5 min, no listado) y exportar el póster final con códigos QR escaneables.
+
+## 11. Reto 1: Publicación pública controlada (Avanzado)
+
+> **Estado:** Procedimiento, cumplimiento previo y plantilla de trazabilidad documentados. El envío efectivo a revisión y los tiempos reales quedan **pendientes** de ejecutarse en una cuenta de Google Play Console activa (no se registran aprobaciones ni fechas ficticias).
+
+### 11.1 Cumplimiento previo a revisión
+- **Nivel de API objetivo:** `targetSdk` toma `flutter.targetSdkVersion`; verificar que cumpla el requisito vigente de Google Play antes de subir la versión.
+- **Ficha de tienda:** nombre (`Wallet UNSAAC`), descripción corta y larga fieles a la funcionalidad real, ícono `512 × 512`, gráfico destacado `1024 × 500`, capturas reales sin datos personales y correo de contacto del equipo.
+- **Coherencia de privacidad:** la tabla de **Seguridad de los datos** (correo, movimientos financieros, ubicación aproximada de Cusco; ninguno compartido), la **Clasificación de contenido**, el comportamiento real de la app y la URL de **política de privacidad** deben coincidir sin contradicciones.
+- **Sin datos reales ni secretos:** prohibido subir contraseñas, tokens, `android/key.properties`, `.jks` ni movimientos reales de estudiantes.
+
+### 11.2 Accesos y declaraciones para el revisor
+- Si el flujo requiere iniciar sesión, proporcionar en Play Console (**Acceso a la aplicación**) una cuenta de prueba dedicada, con datos ficticios y sin privilegios administrativos.
+- Responder con veracidad las declaraciones de anuncios, público objetivo, permisos (`INTERNET`) y categoría financiera.
+
+### 11.3 Estrategia de lanzamiento controlado
+1. Subir el AAB firmado con clave `release` a una **pista de prueba cerrada** (grupo reducido de testers autorizados).
+2. Validar instalación desde Play, login, CRUD de movimientos, clima, tipo de cambio, panel y cierre de sesión.
+3. Si se aprueba y se decide pasar a producción, iniciar con despliegue gradual (**rollout controlado**) antes de abrir al 100 %.
+4. Monitorear **Android Vitals** (tasa de *crashes* y ANRs) y verificar que `firestore.rules` esté desplegado.
+
+### 11.4 Registro de tiempos de revisión (plantilla para completar en consola)
+
+| Hito | Fecha / hora (local) | Estado / observación |
+|---|---|---|
+| Subida de AAB a pista cerrada | *(pendiente)* | Versión `10.0.0+10` firmada con release |
+| Envío a revisión de Play | *(pendiente)* | Adjuntar cuenta de prueba y política de privacidad |
+| Observaciones / rechazos | *(pendiente)* | Registrar motivo y corrección si ocurre |
+| Aprobación de revisión | *(pendiente)* | Calcular tiempo total (horas/días) |
+| Instalación verificada por grupo cerrado | *(pendiente)* | Adjuntar captura sin correos personales |
+
+### 11.5 Lecciones clave
+- La revisión de Google Play puede tardar desde horas hasta varios días; **nunca debe agendarse para el mismo día de entrega**.
+- La coherencia entre **Seguridad de datos**, política de privacidad y comportamiento real evita los rechazos más frecuentes.
