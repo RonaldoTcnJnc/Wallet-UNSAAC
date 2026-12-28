@@ -161,3 +161,32 @@ verify (flutter pub get → flutter analyze → flutter test)
 - Los artefactos se suben por separado: `wallet-unsaac-release-aab` (retención 14 días) y `wallet-unsaac-debug-symbols` (retención 30 días, acceso restringido; nunca publicar en repositorio público).
 - Al finalizar (`if: always()`), el runner elimina `android/key.properties`, `android/keystore/` y `android/app/google-services.json`.
 - **Rotación:** si un secreto se compromete, rotar la clave/contraseña, actualizar el secreto en GitHub Settings → Secrets and variables → Actions y documentar el incidente.
+
+## 8. Flavors de entorno: `dev` y `prod` (Reto 3)
+
+Configurados en `android/app/build.gradle.kts` bajo la dimensión `environment`, permitiendo que ambas apps convivan instaladas en el mismo dispositivo:
+
+| Aspecto | `dev` | `prod` |
+|---|---|---|
+| `applicationId` | `pe.edu.unsaac.wallet_unsaac.dev` | `pe.edu.unsaac.wallet_unsaac` |
+| `app_name` (`@string/app_name`) | `Wallet UNSAAC Dev` | `Wallet UNSAAC` |
+| `versionNameSuffix` | `-dev` | *(ninguno)* |
+| Configuración Firebase | `android/app/src/dev/google-services.json` (proyecto dev o emulador local) | `android/app/src/prod/google-services.json` |
+| Variables `--dart-define` | `APP_ENV=dev`, `API_BASE_URL`, `API_KEY` | `APP_ENV=prod`, `API_BASE_URL`, `API_KEY` |
+
+- Plantilla sin secretos: `env.example.json` (los archivos reales `.env`, `env.json`, `env.*.json` quedan excluidos en `.gitignore`).
+- **Aislamiento de datos:** usar un proyecto Firebase separado (o el emulador local en `dev`) para impedir que los movimientos de prueba se mezclen con `prod`.
+
+```bash
+# Ejecutar en desarrollo
+flutter run --flavor dev \
+  --dart-define=APP_ENV=dev \
+  --dart-define=API_BASE_URL=https://api-dev.ejemplo.local
+
+# Compilar AAB release de producción
+flutter build appbundle --release --flavor prod \
+  --obfuscate \
+  --split-debug-info=build/symbols \
+  --dart-define=APP_ENV=prod \
+  --dart-define=API_BASE_URL=https://api.ejemplo.local
+```

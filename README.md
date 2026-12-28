@@ -847,6 +847,11 @@ bundletool install-apks --apks=build/wallet.apks
 6. Subir el AAB a la pista de prueba interna/cerrada, invitar testers, verificar la instalación desde Play y enviar a revisión si se pasa a producción.
 7. Grabar y enlazar el video E4 (no listado) y exportar el póster final con códigos QR escaneables.
 
+### Retos de ampliación S10
+- **Reto 1 (Publicación pública controlada):** cumplimiento previo, accesos para revisor, lanzamiento gradual y plantilla de tiempos de revisión en [docs/publicacion.md](docs/publicacion.md).
+- **Reto 2 (Integración continua):** workflow `.github/workflows/release_ci.yml` (`analyze` → `test` → build AAB ofuscado con artefactos/símbolos privados y limpieza de secretos); ver [docs/manual_tecnico.md](docs/manual_tecnico.md).
+- **Reto 3 (Flavors de entorno):** flavors `dev` (`pe.edu.unsaac.wallet_unsaac.dev`) y `prod` (`pe.edu.unsaac.wallet_unsaac`) en `android/app/build.gradle.kts`, `@string/app_name`, `APP_ENV`/`API_BASE_URL`/`API_KEY` vía `--dart-define` y plantilla `env.example.json`.
+
 ### Declaración de uso de IA
 
 > Declaro que utilicé Antigravity (Gemini) para consulta de documentación, revisión de errores, estructuración de documentación y preparación de la configuración de firma. Las decisiones de diseño, la revisión del código, las pruebas y la explicación son propias. Puedo defender cualquier línea del repositorio.

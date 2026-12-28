@@ -52,6 +52,10 @@ android/key.properties
 android/keystore/
 key.properties
 serviceAccountKey.json
+.env
+env.json
+env.*.json
+!env.example.json
 *.jks
 *.keystore
 
