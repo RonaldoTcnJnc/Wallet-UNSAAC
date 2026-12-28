@@ -136,4 +136,28 @@ Preguntas clave que cada integrante debe poder responder:
 4. **¿Qué prueba cubre el error de red?** `test/weather_repository_test.dart`, `test/mocktail_weather_bloc_test.dart` y `test/exchange_repository_test.dart` simulan timeouts, fallos de red y códigos HTTP sin llamadas reales.
 5. **¿Cómo se firmó el AAB?** Con un keystore RSA 2048 generado con `keytool`, referenciado por `android/key.properties` (fuera de Git) y leído condicionalmente en `android/app/build.gradle.kts`, compilado con `--obfuscate --split-debug-info=build/symbols`.
 6. **¿Qué datos declara la app en Play?** Correo electrónico (autenticación), movimientos financieros (funcionalidad) y ubicación aproximada de Cusco (clima), ninguno compartido con terceros.
-7. **¿Qué mejorarías con más tiempo?** Automatizar CI/CD con firma segura en la nube, separar flavors `dev`/`prod`, ampliar pruebas de integración en dispositivo físico y completar el lanzamiento en Google Play Console.
+7. **¿Qué mejorarías con más tiempo?** Activar los secretos de firma en GitHub Actions para compilar el AAB release automáticamente, ampliar pruebas de integración en dispositivo físico y completar el lanzamiento en Google Play Console.
+
+## 7. Integración continua (Reto 2)
+
+El workflow `.github/workflows/release_ci.yml` define dos etapas en entorno limpio (`ubuntu-latest`):
+
+```text
+verify (flutter pub get → flutter analyze → flutter test)
+   └─▶ build-release (valida secretos → reconstruye keystore → flutter build appbundle --release --obfuscate → sube artefactos → limpia credenciales)
+```
+
+### Secretos requeridos en GitHub Actions (sin valores reales)
+
+| Nombre del secreto | Propósito |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Archivo `android/keystore/wallet-unsaac.jks` codificado en Base64 |
+| `ANDROID_STORE_PASSWORD` | Contraseña del almacén de claves |
+| `ANDROID_KEY_PASSWORD` | Contraseña de la clave privada |
+| `ANDROID_KEY_ALIAS` | Alias del certificado (`wallet-unsaac`) |
+| `GOOGLE_SERVICES_JSON_BASE64` *(opcional)* | `android/app/google-services.json` en Base64 (si no está versionado) |
+
+- El job `build-release` **falla explícitamente** si falta algún secreto de firma para impedir generar un AAB firmado con clave `debug`.
+- Los artefactos se suben por separado: `wallet-unsaac-release-aab` (retención 14 días) y `wallet-unsaac-debug-symbols` (retención 30 días, acceso restringido; nunca publicar en repositorio público).
+- Al finalizar (`if: always()`), el runner elimina `android/key.properties`, `android/keystore/` y `android/app/google-services.json`.
+- **Rotación:** si un secreto se compromete, rotar la clave/contraseña, actualizar el secreto en GitHub Settings → Secrets and variables → Actions y documentar el incidente.
